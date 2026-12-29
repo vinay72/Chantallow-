@@ -1,51 +1,82 @@
-/* Footer layout — shared by SiteFooter.jsx and the Home page footer.
-   Breakpoint tiers are documented in src/styles/responsive.css. */
+/* Site footer — matte black, 4 columns, gold Subscribe button.
+   Selectors start with "footer.chf-footer" so page-wide rules such as
+   ".ct-page a" or ".ct-page h2" can't restyle it. */
 
-.ctw-footer { padding: 72px 24px 24px; }
-
-/* 4 columns on desktop, 2 on tablet, 1 on phones */
-.ctw-footer-grid {
-  max-width: 1360px;
-  margin: 0 auto 48px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 40px;
+footer.chf-footer {
+  --chf-bg: #1C1C1C;      /* matte black background */
+  --chf-text: #FFFFFF;
+  --chf-accent: #E8C77E;  /* gold button */
+  background: var(--chf-bg);
+  color: var(--chf-text);
+  font: 16px/1.3 Lato, Carlito, Calibri, Arial, sans-serif;
+  padding: 40px 24px 24px;
   text-align: left;
 }
-.ctw-footer-grid > * { flex: 1 1 calc((100% - 120px) / 4); min-width: 0; }
+footer.chf-footer *,
+footer.chf-footer *::before,
+footer.chf-footer *::after { box-sizing: border-box; }
+footer.chf-footer :is(h2, p, a, li, input, button, span) { font-family: Lato, Carlito, Calibri, Arial, sans-serif; }
 
+/* Columns stretch edge to edge: the first starts at the left edge of the page
+   content and the last ends at its right edge (same width the old footer used,
+   lined up with the header logo). */
+footer.chf-footer .chf-grid {
+  max-width: 1360px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 300px) auto auto minmax(0, 300px);
+  justify-content: space-between;
+  gap: 40px;
+}
 @media (min-width: 1536px) {
-  .ctw-footer-grid { max-width: 1480px; }
+  footer.chf-footer .chf-grid { max-width: 1480px; }
 }
-
-@media (max-width: 1024px) {
-  .ctw-footer-grid > * { flex-basis: calc((100% - 40px) / 2); }
+@media (min-width: 1025px) {
+  footer.chf-footer .chf-grid { padding-left: 47px; padding-right: 47px; }
 }
+footer.chf-footer h2 { margin: 0 0 24px; font-size: 21px; line-height: 1.2; font-weight: 700; color: inherit; }
+footer.chf-footer p { margin: 0; color: inherit; font-size: 16px; line-height: 1.3; }
+footer.chf-footer ul { list-style: none; margin: 0; padding: 0; }
+footer.chf-footer a { color: inherit; text-decoration: none; }
+footer.chf-footer .chf-links a { display: inline-block; padding: 3px 0; }
+footer.chf-footer a:hover { color: var(--chf-accent); }
+footer.chf-footer a:focus-visible,
+footer.chf-footer input:focus-visible,
+footer.chf-footer button:focus-visible { outline: 2px solid var(--chf-accent); outline-offset: 3px; }
 
-@media (max-width: 640px) {
-  .ctw-footer { padding: 56px 16px 24px; }
+footer.chf-footer input,
+footer.chf-footer button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  text-align: center;
 }
+footer.chf-footer input { background: #FFFFFF; color: #222222; margin-bottom: 14px; }
+footer.chf-footer input::placeholder { color: #666666; opacity: 1; }
+footer.chf-footer button { background: var(--chf-accent); color: #222222; font-weight: 700; cursor: pointer; }
+footer.chf-footer button:hover { background: #F2D797; }
 
+footer.chf-footer .chf-thanks { margin-top: 10px; font-size: 14px; color: var(--chf-accent); }
+
+footer.chf-footer .chf-social { display: flex; gap: 12px; margin: 16px 0 0 -8px; }
+footer.chf-footer .chf-social a { display: grid; place-items: center; width: 44px; height: 44px; }
+footer.chf-footer .chf-social svg { width: 28px; height: 28px; display: block; }
+
+footer.chf-footer .chf-copy { margin-top: 56px; text-align: center; font-size: 14px; }
+
+@media (max-width: 800px) {
+  footer.chf-footer .chf-grid { grid-template-columns: repeat(2, 1fr); justify-content: stretch; }
+}
 @media (max-width: 480px) {
-  .ctw-footer-grid { gap: 32px; }
-  .ctw-footer-grid > * { flex-basis: 100%; }
+  footer.chf-footer .chf-grid { grid-template-columns: 1fr; gap: 32px; }
+  footer.chf-footer h2 { margin-bottom: 12px; }
+  footer.chf-footer .chf-links a { padding: 8px 0; }
 }
 
-/* "We Accept" payment strip — the same markup appears in every page footer
-   under a few class names; on phones let the image drop to its own line. */
-@media (max-width: 480px) {
-  .ctw-footer-payments,
-  .fpt-pay,
-  .footer-pay,
-  .accept {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .ctw-footer-payments img,
-  .fpt-pay img,
-  .footer-pay img {
-    max-width: 100%;
-    height: auto !important;
-  }
-}
+footer.chf-footer .chf-logo { display: inline-block; margin: 0 0 20px; background: #fff; padding: 10px 20px 10px 14px; border-radius: 6px; overflow: hidden; }
+footer.chf-footer .chf-logo img { display: block; height: 64px; width: auto; margin-left: -40px; } /* trims the logo file's empty left margin so the "C" lines up with the text */

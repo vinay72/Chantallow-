@@ -1,22 +1,26 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import SiteFooter from "../../components/SiteFooter";
+import { USEFUL_LINKS } from "../../data/footerLinks";
+import footerLogo from "../../assets/logo-footer.avif"; // logo without the empty space on its left
 import { Eye, EyeOff, ArrowRight, ArrowLeft } from "lucide-react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { homeForRole, roleForPath, useAuth } from "../../context/AuthContext";
+import { getGoogleAccessToken, preloadGoogle } from "../../utils/googleAuth";
 import "./Login.css";
 import "../../components/SiteFooter.css";
 
-import logo from "../../assets/logo.png";
+import logo from "../../assets/logo.avif";
 
 // Banner slider images — commented out for now, uncomment once the assets are in place.
 // Banner slider images
-import bannerImg1 from "../../assets/registration/slide-bare.jpg";
-import bannerImg2 from "../../assets/registration/slide-malachite.jpg";
-import bannerImg3 from "../../assets/registration/slide-obsidian.jpg";
+import bannerImg1 from "../../assets/registration/slide-bare.avif";
+import bannerImg2 from "../../assets/registration/slide-malachite.avif";
+import bannerImg3 from "../../assets/registration/slide-obsidian.avif";
 
-import recentPost1 from "../../assets/shop/product/small/1.png";
-import recentPost2 from "../../assets/shop/product/small/2.png";
-import recentPost3 from "../../assets/shop/product/small/3.png";
-import footerImg from "../../assets/footer/footer.png";
+import recentPost1 from "../../assets/shop/product/small/1.avif";
+import recentPost2 from "../../assets/shop/product/small/2.avif";
+import recentPost3 from "../../assets/shop/product/small/3.avif";
+import footerImg from "../../assets/footer/footer.avif";
 import Header from "../../components/Header";
 
 const SLIDES = [
@@ -55,7 +59,7 @@ export default function SignIn() {
 function SignInSection() {
     const navigate = useNavigate();
     const location = useLocation();
-    const { user, login } = useAuth();
+    const { user, login, loginWithGoogle } = useAuth();
     const [showPassword, setShowPassword] = useState(false);
     const [slide, setSlide] = useState(0);
     const [email, setEmail] = useState("");
@@ -63,6 +67,10 @@ function SignInSection() {
     const [remember, setRemember] = useState(true);
     const [error, setError] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const [googleBusy, setGoogleBusy] = useState(false);
+
+    // fetch Google's script now, so its popup opens straight away on click
+    useEffect(() => preloadGoogle(), []);
 
     // Page they were bounced from (e.g. /admin/products), or ?redirect=/product/11
     // when a page needs an account (e.g. checkout). Only same-site paths are accepted.
@@ -91,6 +99,28 @@ function SignInSection() {
         }
     };
 
+    // "Log In With Google" — same destination rules as the email/password form
+    const handleGoogle = async () => {
+        setError("");
+        setSubmitting(true);
+        setGoogleBusy(true);
+        try {
+            const token = await getGoogleAccessToken();
+            if (!token) {
+                // popup closed
+                setSubmitting(false);
+                setGoogleBusy(false);
+                return;
+            }
+            const signedIn = await loginWithGoogle(token, remember);
+            navigate(destination(signedIn.role), { replace: true });
+        } catch (err) {
+            setError(err.message);
+            setSubmitting(false);
+            setGoogleBusy(false);
+        }
+    };
+
     // Already signed in — skip the form.
     if (user && !submitting) return <Navigate to={destination(user.role)} replace />;
 
@@ -108,13 +138,14 @@ function SignInSection() {
                         </p>
 
                     <div className="ctw-social-row">
-                        <button type="button" className="ctw-btn ctw-social-btn">
+                        <button
+                            type="button"
+                            className="ctw-btn ctw-social-btn"
+                            onClick={handleGoogle}
+                            disabled={submitting}
+                        >
                             <GoogleIcon />
-                            Log In With Google
-                        </button>
-                        <button type="button" className="ctw-btn ctw-social-btn">
-                            <FacebookIcon />
-                            Log In With Facebook
+                            {googleBusy ? "Signing In With Google…" : "Log In With Google"}
                         </button>
                     </div>
 
@@ -238,14 +269,6 @@ function GoogleIcon() {
     );
 }
 
-function FacebookIcon() {
-    return (
-        <svg height="18" viewBox="0 0 176 176" width="18" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="88" cy="88" fill="#1877F2" r="88" />
-            <path d="M115.88 77.58l-1.77 15.33a2.87 2.87 0 0 1-2.82 2.57h-16l-.08 45.45a2.05 2.05 0 0 1-2 2.07H77.02a2 2 0 0 1-2-2.08V95.48h-12a2.87 2.87 0 0 1-2.84-2.9l-.06-15.33a2.88 2.88 0 0 1 2.84-2.92h12.06v-14.8c0-17.18 10.2-26.53 25.16-26.53h12.26a2.88 2.88 0 0 1 2.85 2.92v12.9a2.88 2.88 0 0 1-2.85 2.92h-7.52c-8.13 0-9.71 4-9.71 9.78v12.81h17.87a2.88 2.88 0 0 1 2.82 3.25z" fill="#fff"/>
-        </svg>
-    );
-}
 
 function StarIcon({ filled }) {
     return (
@@ -263,84 +286,6 @@ function StarIcon({ filled }) {
 
 function Footer() {
     return (
-        <footer className="ctw-footer">
-            <div className="ctw-footer-grid">
-                <div>
-                    <div className="ctw-footer-logo">
-                        <img src={logo} alt="Chantallow" />
-                    </div>
-                    <p className="ctw-footer-address-line">
-                        <strong>Address :</strong> 000 Wall Street, UK, London
-                    </p>
-                    <p className="ctw-footer-address-line">
-                        <strong>E-mail :</strong> example@info.com
-                    </p>
-                    <p className="ctw-footer-address-line">
-                        <strong>Phone :</strong> (000) 000-0000
-                    </p>
-                    <h6 className="ctw-footer-newsletter-title">Subscribe To Our Newsletter</h6>
-                    <div className="ctw-newsletter-form">
-                        <input type="email" placeholder="Your Email Address" className="ctw-newsletter-input" />
-                        <button aria-label="Subscribe" className="ctw-newsletter-submit">
-                            <ArrowRight size={18} color="#1C1C1A" />
-                        </button>
-                    </div>
-                </div>
-
-                <div>
-                    <h5 className="ctw-footer-heading">Recent Posts</h5>
-                    {[
-                        { title: "Hydrated Supple Skin", img: recentPost1 },
-                        { title: "Glowing Radiant Skin", img: recentPost2 },
-                        { title: "Silky Soft Skin", img: recentPost3 },
-                    ].map((t) => (
-                        <div key={t.title} className="ctw-footer-post">
-                            <div className="ctw-footer-post-thumb">
-                                <img src={t.img} alt="" />
-                            </div>
-                            <div className="ctw-footer-post-body">
-                                <div className="ctw-footer-post-title">{t.title}</div>
-                                <div className="ctw-footer-post-date">July 23, 2023</div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                <div>
-                    <h5 className="ctw-footer-heading">Useful Links</h5>
-                    {[
-                        { label: "Home", path: "/" },
-                        { label: "About Us", path: "/aboutus" },
-                        { label: "Returns", path: "#" },
-                        { label: "Terms & Conditions", path: "/terms-and-conditions" },
-                        { label: "Privacy-Policy", path: "/privacy-policy" },
-                        { label: "Contact Us", path: "/contactus" },
-                    ].map((l) => (
-                        <Link key={l.label} to={l.path} className="ctw-underline-link ctw-footer-link">
-                            {l.label}
-                        </Link>
-                    ))}
-                </div>
-
-                <div>
-                    <h5 className="ctw-footer-heading">Social Media</h5>
-                    {["Instagram", "Facebook", "YouTube", "Linkedin", "X.Com"].map((l) => (
-                        <a key={l} href="#home" className="ctw-underline-link ctw-footer-social-link">
-                            {l}
-                        </a>
-                    ))}
-                </div>
-            </div>
-
-            <div className="ctw-footer-bottom">
-                <p className="ctw-footer-copyright">
-                    © 2026 <span className="ctw-footer-brand">Chantallow</span> Theme. All Rights Reserved.
-                </p>
-                <div className="ctw-footer-payments">
-                    <span>We Accept:</span>
-                    <img src={footerImg} alt="Accepted payment methods" />
-                </div>
-            </div>
-        </footer>
+        <SiteFooter />
     );
 }

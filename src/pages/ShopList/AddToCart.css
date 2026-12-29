@@ -21,7 +21,7 @@
   background: var(--ac-bg);
   color: var(--ac-ink);
   font-family: var(--ac-body);
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom, 1));
 }
 
 .ac-page.sc-page *,
@@ -165,7 +165,7 @@
 .ac-page.sc-page .sc-banner__inner h1 {
   font-family: var(--ac-title);
   font-weight: 400;
-  font-size: clamp(48px, 6vw, 76px);
+  font-size: clamp(48px, calc(6vw / var(--zoom, 1)), 76px);
   line-height: 1.05;
   margin: 0 0 20px;
   color: var(--ac-white);

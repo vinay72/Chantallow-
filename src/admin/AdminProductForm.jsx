@@ -6,6 +6,9 @@ import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { api, mediaUrl } from './api';
 
+// Largest banner video the backend accepts (keep in step with backend/upload.js)
+const BANNER_VIDEO_MAX_MB = 300;
+
 const BLANK = {
   name: '',
   subname: '',
@@ -25,6 +28,7 @@ export default function AdminProductForm({ mode }) {
   const fileInput = useRef(null);
   const coverInput = useRef(null);
   const cover2ozInput = useRef(null);
+  const bannerVideoInput = useRef(null);
 
   const [values, setValues] = useState(BLANK);
   const [meta, setMeta] = useState({ categories: [], sizes: [] });
@@ -34,6 +38,8 @@ export default function AdminProductForm({ mode }) {
   const [coverFile, setCoverFile] = useState(null); // newly picked cover File
   const [savedCover2oz, setSavedCover2oz] = useState(null); // optional 2 oz photo already saved
   const [cover2ozFile, setCover2ozFile] = useState(null); // newly picked 2 oz File
+  const [savedBannerVideo, setSavedBannerVideo] = useState(null); // banner video already saved
+  const [bannerVideoFile, setBannerVideoFile] = useState(null); // newly picked banner video File
   const [errors, setErrors] = useState([]);
   const [loading, setLoading] = useState(mode === 'edit');
   const [busy, setBusy] = useState(false);
@@ -63,6 +69,7 @@ export default function AdminProductForm({ mode }) {
         });
         setSavedCover(p.main_image || null);
         setSavedCover2oz(p.main_image_2oz || null);
+        setSavedBannerVideo(p.banner_video || null);
         setExisting((Array.isArray(p.images) ? p.images : []).map((m) => ({ ...m, keep: true })));
       })
       .catch((err) => setErrors([err.message]))
@@ -133,10 +140,40 @@ export default function AdminProductForm({ mode }) {
     }
   };
 
+  const pickBannerVideo = (file) => {
+    if (!file) return;
+    if (!file.type.startsWith('video/')) {
+      setErrors(['The banner video must be a video file (MP4, WEBM or MOV).']);
+      return;
+    }
+    if (file.size > BANNER_VIDEO_MAX_MB * 1024 * 1024) {
+      setErrors([`The banner video must be ${BANNER_VIDEO_MAX_MB}MB or smaller. Compress it first (for example with HandBrake).`]);
+      return;
+    }
+    if (bannerVideoFile?._preview) URL.revokeObjectURL(bannerVideoFile._preview);
+    file._preview = URL.createObjectURL(file);
+    setBannerVideoFile(file);
+    setErrors([]);
+  };
+
+  const removeBannerVideo = () => {
+    if (bannerVideoFile) {
+      URL.revokeObjectURL(bannerVideoFile._preview);
+      setBannerVideoFile(null);
+    } else {
+      setSavedBannerVideo(null);
+    }
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     if (!coverFile && !savedCover) {
       setErrors(['Add a cover image.']);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (!bannerVideoFile && !savedBannerVideo) {
+      setErrors(['Add a banner video.']);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -155,6 +192,8 @@ export default function AdminProductForm({ mode }) {
     else if (mode === 'edit' && !savedCover) fd.append('remove_main_image', '1');
     if (cover2ozFile) fd.append('main_image_2oz', cover2ozFile);
     else if (mode === 'edit' && !savedCover2oz) fd.append('remove_main_image_2oz', '1');
+    if (bannerVideoFile) fd.append('banner_video', bannerVideoFile);
+    else if (mode === 'edit' && !savedBannerVideo) fd.append('remove_banner_video', '1');
 
     try {
       if (mode === 'create') await api.createProduct(fd);
@@ -197,6 +236,57 @@ export default function AdminProductForm({ mode }) {
       )}
 
       <form onSubmit={submit}>
+        {/* Banner video */}
+        <div className="form-card">
+          <h2>
+            Banner video <span className="sub">— required</span>
+          </h2>
+          <p className="hint">
+            Plays at the top of this product's page, in place of the plain green banner. It starts
+            muted and loops, and visitors get play, sound and full-screen controls. Every product
+            needs one before it can be saved.
+          </p>
+
+          {bannerVideoFile || savedBannerVideo ? (
+            <div className="media-grid">
+              <div className="media-item" style={{ gridColumn: 'span 2' }}>
+                <video
+                  src={bannerVideoFile ? bannerVideoFile._preview : mediaUrl(savedBannerVideo)}
+                  muted
+                  controls
+                  playsInline
+                  preload="metadata"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', background: '#000' }}
+                />
+                <span className="kind">{bannerVideoFile ? 'new' : 'video'}</span>
+                <button
+                  type="button"
+                  className="drop"
+                  onClick={removeBannerVideo}
+                  aria-label="Remove banner video"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          ) : null}
+          <div className="dropzone" onClick={() => bannerVideoInput.current.click()}>
+            <strong>{bannerVideoFile || savedBannerVideo ? 'Replace banner video' : 'Choose banner video'}</strong>
+            <span>MP4, WEBM, MOV · up to {BANNER_VIDEO_MAX_MB}MB (smaller loads faster)</span>
+            <input
+              ref={bannerVideoInput}
+              type="file"
+              accept="video/mp4,video/webm,video/quicktime"
+              onClick={(e) => e.stopPropagation()}
+              onChange={(e) => {
+                const picked = e.target.files[0];
+                e.target.value = '';
+                pickBannerVideo(picked);
+              }}
+            />
+          </div>
+        </div>
+
         {/* Media */}
         <div className="form-card">
           <h2>Product media</h2>

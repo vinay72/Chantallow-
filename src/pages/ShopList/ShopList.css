@@ -10,7 +10,7 @@
   font-family: 'Lufga', sans-serif;
   color: #1C1C1A;
   background: #FFFFFF;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom, 1));
   text-align: left;
 }
 
@@ -147,7 +147,7 @@
 
 .ctw-page-banner {
   position: relative;
-  min-height: clamp(200px, 30vw, 300px);
+  min-height: clamp(200px, calc(30vw / var(--zoom, 1)), 300px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -172,7 +172,7 @@
 }
 
 .ctw-page-banner-title {
-  font-size: clamp(40px, 5vw, 62px);
+  font-size: clamp(40px, calc(5vw / var(--zoom, 1)), 62px);
   font-weight: 400;
   font-family: 'Marcellus', sans-serif;
   color: #fff;
@@ -210,7 +210,8 @@
 
 .ctw-shop-section {
   background: #EDF8F3;
-  padding: 40px 24px 80px;
+  /* side space grows with the screen: 24px on small screens up to 80px on wide ones */
+  padding: 40px clamp(24px, 5vw, 80px) 80px;
 }
 
 @media (max-width: 640px) {
@@ -593,6 +594,23 @@
   transition: transform .4s ease;
 }
 
+/* photos that are a full scene (own background): fill the whole box, no white bands */
+.ctw-product-media img.is-fill {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 2 oz photos: whole jar visible on white, a little smaller than the 4 oz jar */
+.ctw-product-media img.is-2oz {
+  object-fit: contain;
+  transform: scale(0.85);
+}
+.ctw-product-card:hover .ctw-product-media img.is-2oz {
+  transform: scale(0.9);
+}
+
 /* phones: photo above the text, square again */
 @media (max-width: 768px) {
   .ctw-product-media {
@@ -684,13 +702,22 @@
 
 .ctw-product-desc.is-clamped {
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin-bottom: 8px;
 }
 
+/* opened: keep the blank lines between paragraphs */
+.ctw-product-desc.is-open {
+  white-space: pre-line;
+  margin-bottom: 8px;
+}
+
 .ctw-view-more {
+  display: block;
+  width: fit-content;      /* underline only under the words (it's a link now) */
+  text-decoration: none;
   margin: 0 0 18px;
   padding: 0;
   background: none;
@@ -785,7 +812,10 @@
   background: #1C1C1A;
   color: #fff;
   border: none;
-  padding: 14px 26px;
+  /* same height as the heart button next to it */
+  height: 52px;
+  box-sizing: border-box;
+  padding: 0 26px;
   font-size: 13.5px;
   font-weight: 500;
   font-family: 'Lufga', sans-serif;
@@ -801,8 +831,10 @@
 }
 
 .ctw-bookmark-btn {
-  width: 46px;
-  height: 46px;
+  width: 52px;
+  height: 52px;
+  box-sizing: border-box;
+  flex-shrink: 0;
   background: #fff;
   border: 1px solid #DDE3D6;
   display: flex;
@@ -1046,9 +1078,9 @@
      most 500px). The photo is ~42% as tall as it is wide, so only sky and a
      little stone are cut, never the sides; the jars (52–83% of its height)
      stay fully in view. */
-  height: min(21.5vw, 500px);
+  height: min(calc(30vw / var(--zoom, 1)), 720px);
   object-fit: cover;
-  object-position: center 80%;
+  object-position: center 35%;
 }
 
 /* ---------- dynamic filters ---------- */

@@ -9,7 +9,7 @@
   --faqp-line: #e2e9da;
   --faqp-muted: #8a8a80;
 
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom, 1));
   font-family: "DM Sans", sans-serif;
   color: var(--faqp-ink);
   background: #fff;
@@ -29,7 +29,7 @@
 .faqp-banner h1 {
   margin: 0 0 12px;
   font-family: "Marcellus", serif;
-  font-size: clamp(30px, 5vw, 52px);
+  font-size: clamp(30px, calc(5vw / var(--zoom, 1)), 52px);
   font-weight: 400;
   color: var(--faqp-ink);
 }
@@ -281,6 +281,16 @@
   padding: 28px 32px;
   background: var(--faqp-mint);
   border-radius: 16px;
+  text-align: left;
+}
+
+/* text sits 10px higher than the button's centre line (wider screens only;
+   on phones the text and button stack) */
+@media (min-width: 641px) {
+  .faqp-contact > div {
+    position: relative;
+    top: -10px;
+  }
 }
 
 .faqp-contact h2 {

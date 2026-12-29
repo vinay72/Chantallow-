@@ -14,14 +14,14 @@ const COMBO_IMAGE_DIR = path.join(__dirname, '..', 'src', 'assets', 'product', '
 
 const COMBOS = [
   // [image file, big jar, small jar, tag, accent, price, compare-at price]
-  ['1.jpg', 'Malachite Fusion', 'Amethyst Relief', 'Get 20% Off', '#7A0000', 66, 89],
-  ['2.jpg', 'Amber Glow', 'Bare Whipped Tallow', null, '#3B1941', 80, 89],
-  ['3.jpg', 'Jasper Revive', 'Obsidian Infusion', 'Featured', '#3B1941', 0, null],
-  ['4.jpg', 'Olivine Relief', 'Malachite Fusion', null, '#5B2861', 0, null],
-  ['8.jpg', 'Obsidian Infusion', 'Taluma Hair Care', null, '#5d1100', 0, null],
-  ['5.jpg', 'Taluma Hair Care', 'Amber Glow', null, '#536807', 0, null],
-  ['7.jpg', 'Bare Whipped Tallow', 'Olivine Relief', null, '#5d1100', 0, null],
-  ['6.jpg', 'Amethyst Relief', 'Jasper Revive', null, '#5d1100', 0, null],
+  ['1.avif', 'Malachite Fusion', 'Amethyst Relief', 'Get 20% Off', '#7A0000', 66, 89],
+  ['2.avif', 'Amber Glow', 'Bare Whipped Tallow', null, '#3B1941', 80, 89],
+  ['3.avif', 'Jasper Revive', 'Obsidian Infusion', 'Featured', '#3B1941', 0, null],
+  ['4.avif', 'Olivine Relief', 'Malachite Fusion', null, '#5B2861', 0, null],
+  ['8.avif', 'Obsidian Infusion', 'Taluma Hair Care', null, '#5d1100', 0, null],
+  ['5.avif', 'Taluma Hair Care', 'Amber Glow', null, '#536807', 0, null],
+  ['7.avif', 'Bare Whipped Tallow', 'Olivine Relief', null, '#5d1100', 0, null],
+  ['6.avif', 'Amethyst Relief', 'Jasper Revive', null, '#5d1100', 0, null],
 ];
 
 const FAQS = [
@@ -62,7 +62,7 @@ const BLOG_POSTS = [
     title: 'Why Tallow Is So Good For Your Skin',
     category: 'Skincare',
     tags: ['Tallow', 'Skincare', 'Natural'],
-    cover: '/assets/blogpost-4/pic1.jpg',
+    cover: '/assets/blogpost-4/pic1.avif',
     excerpt: 'Grass-fed tallow is rich in the same fatty acids our skin makes. Here is why it works so well as a moisturiser.',
     content:
       '<p>Tallow is rendered fat from grass-fed, grass-finished cattle. Its fatty acids are very close to the ones in our own skin, so it absorbs well and helps restore a healthy, moisturised skin barrier.</p>' +
@@ -74,7 +74,7 @@ const BLOG_POSTS = [
     title: 'A Simple Evening Skincare Routine',
     category: 'Routines',
     tags: ['Routine', 'Skincare'],
-    cover: '/assets/blogpost-4/pic2.jpg',
+    cover: '/assets/blogpost-4/pic2.avif',
     excerpt: 'Three easy steps to wind down and wake up to softer, calmer skin.',
     content:
       '<p>Your skin does most of its repair work overnight. A short, consistent routine makes the most of it.</p>' +
@@ -86,7 +86,7 @@ const BLOG_POSTS = [
     title: 'Caring For New Tattoos, Naturally',
     category: 'Tattoo Care',
     tags: ['Tattoo', 'Aftercare'],
-    cover: '/assets/blogpost-4/pic3.jpg',
+    cover: '/assets/blogpost-4/pic3.avif',
     excerpt: 'How a nourishing tallow crème helps keep tattooed skin hydrated, supple and vibrant.',
     content:
       '<p>New tattoos need gentle care while the skin heals. Keeping the area clean and lightly moisturised helps colours stay crisp.</p>' +

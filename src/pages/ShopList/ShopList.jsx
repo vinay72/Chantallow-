@@ -1,4 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import SiteFooter from "../../components/SiteFooter";
+import { USEFUL_LINKS } from "../../data/footerLinks";
+import footerLogo from "../../assets/logo-footer.avif"; // logo without the empty space on its left
 import {
   Search,
   Heart,
@@ -11,22 +14,31 @@ import { Link, useSearchParams } from "react-router-dom";
 import "./ShopList.css";
 import "../../components/SiteFooter.css";
 
-import logo from "../../assets/logo.png";
+import logo from "../../assets/logo.avif";
 
 // Page banner background — commented out for now, uncomment once the asset is in place.
 // import bannerBg from "../../assets/background/bg2.jpg";
 
 // the whole range side by side, shown at the end of the page
-import collectionLineup from "../../assets/shop/collection-lineup.jpg";
+import collectionLineup from "../../assets/shop/collection-lineup.avif";
 
-import recentPost1 from "../../assets/shop/product/small/1.png";
-import recentPost2 from "../../assets/shop/product/small/2.png";
-import recentPost3 from "../../assets/shop/product/small/3.png";
-import footerImg from "../../assets/footer/footer.png";
+import recentPost1 from "../../assets/shop/product/small/1.avif";
+import recentPost2 from "../../assets/shop/product/small/2.avif";
+import recentPost3 from "../../assets/shop/product/small/3.avif";
+import footerImg from "../../assets/footer/footer.avif";
+import amberGlow4oz from "../../assets/shop/4oz/amber-glow.avif";
+import amethystRelief4oz from "../../assets/shop/4oz/amethyst-relief.avif";
+import bareWhippedTallow4oz from "../../assets/shop/4oz/bare-whipped-tallow.avif";
+import jasperRevive4oz from "../../assets/shop/4oz/jasper-revive.avif";
+import malachiteFusion4oz from "../../assets/shop/4oz/malachite-fusion.avif";
+import obsidianInfusion4oz from "../../assets/shop/4oz/obsidian-infusion.avif";
+import olivineRelief4oz from "../../assets/shop/4oz/olivine-relief.avif";
+import talumaHairCare4oz from "../../assets/shop/4oz/taluma-hair-care.avif";
 import Header from "../../components/Header";
 import { api } from "../../api/client";
 import { useShop } from "../../context/ShopContext";
-import { formatPrice, fromServerProduct, sizeKey } from "../../data/products";
+import { formatPrice, fromServerProduct, getProductBySlug, priceForSize, sizeKey } from "../../data/products";
+import { useSizeChoice } from "../../data/sizeChoice";
 
 // Size filter: value is what the cards use ("" = all sizes).
 const SIZES = [
@@ -35,10 +47,52 @@ const SIZES = [
     { value: "", label: "all" },
 ];
 
+// Temporary: local 4 oz jar photos that replace the uploaded photo, matched by product name.
+// Remove an entry once the right photo is uploaded in Admin → Products.
+const LOCAL_4OZ_IMAGES = {
+    "amber glow": amberGlow4oz,
+    "amethyst relief": amethystRelief4oz,
+    "bare whipped tallow": bareWhippedTallow4oz,
+    "jasper revive": jasperRevive4oz,
+    "malachite fusion": malachiteFusion4oz,
+    "obsidian infusion": obsidianInfusion4oz,
+    "olivine relief": olivineRelief4oz,
+    "taluma hair care": talumaHairCare4oz,
+};
+
+// Furkind Pet Care isn't in Admin → Products: it has its own page (/furkind-pet-tallow)
+// and lives in the built-in catalogue (data/products.js). Add it to the shop list as a
+// card that opens that page, unless a product with that name already comes from Admin.
+const FURKIND = getProductBySlug("furkind-pet-tallow");
+const withFurkind = (list) =>
+    !FURKIND || list.some((p) => /furkind/i.test(p.name || ""))
+        ? list
+        : [
+              ...list,
+              {
+                  ...FURKIND,
+                  name: "Furkind Pet Care",
+                  subtitle: "Beef Tallow + Organic Coconut Oil Pet Balm",
+                  compareAtPrice: FURKIND.oldPrice > FURKIND.price ? FURKIND.oldPrice : null,
+                  size: "4 oz",
+                  inStock: true,
+                  cardImage: FURKIND.gallery[1],   // 4 oz jar
+                  cardImage2oz: FURKIND.gallery[0], // 2 oz jar
+                  path: "/furkind-pet-tallow",
+                  category: "Pet Care",
+                  // its 2 oz photo is a full scene (counter + blurred garden), not a cut-out jar
+                  fill2oz: true,
+              },
+          ];
+
+// pet products: Furkind, or anything filed under a pet category in Admin
+const isPetProduct = (p) => /furkind|\bpets?\b/i.test(`${p.name} ${p.category || ""}`);
+
 // Every size a product is sold in as a photo: its own size, plus 2 oz when a 2 oz photo was uploaded.
 const productSizeTags = (p) => {
     const base = p.size || "4 oz";
-    const tags = [{ label: base, image: p.cardImage }];
+    const local4oz = sizeKey(base) === "4oz" && LOCAL_4OZ_IMAGES[p.name?.trim().toLowerCase()];
+    const tags = [{ label: base, image: local4oz || p.cardImage }];
     if (p.cardImage2oz && sizeKey(base) !== "2oz") tags.push({ label: "2 oz", image: p.cardImage2oz });
     return tags;
 };
@@ -97,7 +151,7 @@ function CollectionLineup() {
         <section className="ctw-lineup" aria-label="The Chantallow collection">
             <img
                 src={collectionLineup}
-                alt="The full Chantallow tallow collection: nine jars lined up on a stone ledge at sunset"
+                alt="The full Chantallow tallow collection: eight jars lined up on a stone ledge at sunset"
                 loading="lazy"
                 decoding="async"
             />
@@ -129,7 +183,7 @@ function ShopSection() {
     useEffect(() => {
         let cancelled = false;
         api("/products")
-            .then((res) => !cancelled && setProducts(res.products.map(fromServerProduct)))
+            .then((res) => !cancelled && setProducts(withFurkind(res.products.map(fromServerProduct))))
             .catch((err) => !cancelled && setLoadError(err.message));
         return () => {
             cancelled = true;
@@ -139,6 +193,7 @@ function ShopSection() {
     const { min: PRICE_MIN, max: PRICE_MAX } = useMemo(() => priceBounds(products || []), [products]);
 
     const [sizes, setSizes] = useState([]); // [] = all sizes
+    const [petOnly, setPetOnly] = useState(false); // "Pet Care" filter
     const [minPrice, setMinPrice] = useState(0);
     const [maxPrice, setMaxPrice] = useState(1);
     const [panelOpen, setPanelOpen] = useState(false); // filter panel on phones / tablets
@@ -166,14 +221,16 @@ function ShopSection() {
             (p) =>
                 (!q || [p.name, p.subtitle, p.description, p.category].some((t) => String(t).toLowerCase().includes(q))) &&
                 (!sizes.length || productSizeTags(p).some((t) => sizes.includes(sizeKey(t.label)))) &&
+                (!petOnly || isPetProduct(p)) &&
                 p.price >= minPrice &&
                 p.price <= maxPrice
         );
-    }, [products, query, sizes, minPrice, maxPrice]);
+    }, [products, query, sizes, petOnly, minPrice, maxPrice]);
 
     const resetFilters = () => {
         setQuery("");
         setSizes([]);
+        setPetOnly(false);
         setMinPrice(PRICE_MIN);
         setMaxPrice(PRICE_MAX);
     };
@@ -186,6 +243,7 @@ function ShopSection() {
             label: SIZES.find((s) => s.value === size).label,
             clear: () => toggleSize(size),
         })),
+        petOnly && { key: "pet", label: "Pet Care", clear: () => setPetOnly(false) },
         priceFiltered && {
             key: "price",
             label: `$${minPrice} – $${maxPrice}`,
@@ -245,6 +303,18 @@ function ShopSection() {
                                     </label>
                                 </li>
                             ))}
+                        </ul>
+                    </div>
+
+                    <div className="ctw-widget">
+                        <h6 className="ctw-widget-title">Category</h6>
+                        <ul className="ctw-size-list">
+                            <li>
+                                <label className="ctw-checkbox-label">
+                                    <input type="checkbox" checked={petOnly} onChange={() => setPetOnly((v) => !v)} />
+                                    Pet Care
+                                </label>
+                            </li>
                         </ul>
                     </div>
 
@@ -395,16 +465,39 @@ function ProductCard({ product, sizeFilter = [] }) {
 
     // the product's own size shows its cover; an uploaded 2 oz photo adds a 2 oz tag
     const sizeTags = productSizeTags(product);
-    const [picked, setPicked] = useState(sizeTags[0].label);
+    // the picked size is shared with the detail page (data/sizeChoice.js); default = first size (4 oz)
+    const [pickedSize, setPickedSize] = useSizeChoice(id);
     // choosing a size in the filter shows that size's photo on every matching card
+    // (skipped on first render, so a size picked earlier is kept)
+    const filterMounted = useRef(false);
     useEffect(() => {
+        if (!filterMounted.current) {
+            filterMounted.current = true;
+            return;
+        }
         const match = sizeTags.find((t) => sizeFilter.includes(sizeKey(t.label)));
-        setPicked(match ? match.label : sizeTags[0].label);
+        setPickedSize(sizeKey((match || sizeTags[0]).label));
     }, [sizeFilter.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
-    const shown = sizeTags.find((t) => t.label === picked) || sizeTags[0];
+    const shown = sizeTags.find((t) => sizeKey(t.label) === pickedSize) || sizeTags[0];
+    // the price of the jar size shown on the card
+    const shownPrice = priceForSize({ ...product, price, compareAtPrice }, shown ? shown.label : size);
+
+    // Description shows three lines; View More appears only when text is cut off
+    const descRef = useRef(null);
+    const [descOpen, setDescOpen] = useState(false);
+    const [descCut, setDescCut] = useState(false);
+    useEffect(() => {
+        const el = descRef.current;
+        if (!el || descOpen) return;
+        const measure = () => setDescCut(el.scrollHeight > el.clientHeight + 1);
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [description, descOpen]);
 
     const handleCart = () => {
-        if (addToCart(id, 1, sizeKey(size), product)) showToast(`${name} added to cart`);
+        if (addToCart(id, 1, sizeKey(shown.label), product)) showToast(`${name}${sizeKey(shown.label) !== sizeKey(size) ? ` (${shown.label})` : ""} added to cart`);
     };
 
     const handleWishlist = () => {
@@ -416,7 +509,7 @@ function ProductCard({ product, sizeFilter = [] }) {
         <article className="ctw-product-card">
             <div className="ctw-product-media">
                 <Link to={path}>
-                    <img key={shown.image} className="ctw-product-photo" src={shown.image} alt={`Chantallow ${name}, ${shown.label}`} />
+                    <img key={shown.image} className={`ctw-product-photo${sizeKey(shown.label) === "2oz" ? (product.fill2oz ? " is-fill" : " is-2oz") : ""}`} src={shown.image} alt={`Chantallow ${name}, ${shown.label}`} />
                 </Link>
             </div>
 
@@ -437,14 +530,22 @@ function ProductCard({ product, sizeFilter = [] }) {
                 </div>
 
                 {description && (
-                    <p className="ctw-product-desc">
-                        <strong>Description:</strong> {description}
-                    </p>
+                    <>
+                        <p ref={descRef} className={`ctw-product-desc ${descOpen ? "is-open" : "is-clamped"}`}>
+                            <strong>Description:</strong> {description}
+                        </p>
+                        {descCut && (
+                            // opens the product's detail page (with the size picked on this card)
+                            <Link to={path} className="ctw-view-more" aria-label={`Read more about ${name}`}>
+                                Read More
+                            </Link>
+                        )}
+                    </>
                 )}
 
                 <div className="ctw-product-price">
-                    {formatPrice(price)}
-                    {compareAtPrice != null && <del>{formatPrice(compareAtPrice)}</del>}
+                    {formatPrice(shownPrice.price)}
+                    {shownPrice.compareAtPrice != null && <del>{formatPrice(shownPrice.compareAtPrice)}</del>}
                 </div>
 
                 {sizeTags.length > 0 && (
@@ -455,7 +556,7 @@ function ProductCard({ product, sizeFilter = [] }) {
                                 type="button"
                                 className={t.label === shown.label ? "ctw-jar-size is-active" : "ctw-jar-size"}
                                 aria-pressed={t.label === shown.label}
-                                onClick={() => setPicked(t.label)}
+                                onClick={() => setPickedSize(sizeKey(t.label))}
                             >
                                 {t.label}
                             </button>
@@ -486,85 +587,7 @@ function ProductCard({ product, sizeFilter = [] }) {
 
 function Footer() {
     return (
-        <footer className="ctw-footer">
-            <div className="ctw-footer-grid">
-                <div>
-                    <div className="ctw-footer-logo">
-                        <img src={logo} alt="Chantallow" />
-                    </div>
-                    <p className="ctw-footer-address-line">
-                        <strong>Address :</strong> 000 Wall Street, UK, London
-                    </p>
-                    <p className="ctw-footer-address-line">
-                        <strong>E-mail :</strong> example@info.com
-                    </p>
-                    <p className="ctw-footer-address-line">
-                        <strong>Phone :</strong> (000) 000-0000
-                    </p>
-                    <h6 className="ctw-footer-newsletter-title">Subscribe To Our Newsletter</h6>
-                    <div className="ctw-newsletter-form">
-                        <input type="email" placeholder="Your Email Address" className="ctw-newsletter-input" />
-                        <button aria-label="Subscribe" className="ctw-newsletter-submit">
-                            <ArrowRight size={18} color="#1C1C1A" />
-                        </button>
-                    </div>
-                </div>
-
-                <div>
-                    <h5 className="ctw-footer-heading">Recent Posts</h5>
-                    {[
-                        { title: "Hydrated Supple Skin", img: recentPost1 },
-                        { title: "Glowing Radiant Skin", img: recentPost2 },
-                        { title: "Silky Soft Skin", img: recentPost3 },
-                    ].map((t) => (
-                        <div key={t.title} className="ctw-footer-post">
-                            <div className="ctw-footer-post-thumb">
-                                <img src={t.img} alt="" />
-                            </div>
-                            <div className="ctw-footer-post-body">
-                                <div className="ctw-footer-post-title">{t.title}</div>
-                                <div className="ctw-footer-post-date">July 23, 2023</div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                <div>
-                    <h5 className="ctw-footer-heading">Useful Links</h5>
-                    {[
-                        { label: "Home", path: "/" },
-                        { label: "About Us", path: "/aboutus" },
-                        { label: "Returns", path: "#" },
-                        { label: "Terms & Conditions", path: "/terms-and-conditions" },
-                        { label: "Privacy-Policy", path: "/privacy-policy" },
-                        { label: "Contact Us", path: "/contactus" },
-                    ].map((l) => (
-                        <Link key={l.label} to={l.path} className="ctw-underline-link ctw-footer-link">
-                            {l.label}
-                        </Link>
-                    ))}
-                </div>
-
-                <div>
-                    <h5 className="ctw-footer-heading">Social Media</h5>
-                    {["Instagram", "Facebook", "YouTube", "Linkedin", "X.Com"].map((l) => (
-                        <a key={l} href="#home" className="ctw-underline-link ctw-footer-social-link">
-                            {l}
-                        </a>
-                    ))}
-                </div>
-            </div>
-
-            <div className="ctw-footer-bottom">
-                <p className="ctw-footer-copyright">
-                    © 2026 <span className="ctw-footer-brand">Chantallow</span> Theme. All Rights Reserved.
-                </p>
-                <div className="ctw-footer-payments">
-                    <span>We Accept:</span>
-                    <img src={footerImg} alt="Accepted payment methods" />
-                </div>
-            </div>
-        </footer>
+        <SiteFooter />
     );
 }
 

@@ -10,7 +10,7 @@
   font-family: 'Lufga', sans-serif;
   color: #1C1C1A;
   background: #FFFFFF;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom, 1));
   text-align: left;
 }
 
@@ -394,7 +394,7 @@
 }
 
 .ctw-signin-quote {
-  font-size: clamp(26px, 3vw, 38px);
+  font-size: clamp(26px, calc(3vw / var(--zoom, 1)), 38px);
   font-weight: 400;
   line-height: 1.3;
   font-family: 'Marcellus', sans-serif;

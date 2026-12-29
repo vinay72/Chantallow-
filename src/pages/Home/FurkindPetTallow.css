@@ -154,7 +154,7 @@
 
 .fpt-banner-inner h1 {
     font-family: var(--fpt-font-display);
-    font-size: clamp(40px, 5vw, 64px);
+    font-size: clamp(40px, calc(5vw / var(--zoom, 1)), 64px);
     margin: 0 0 16px;
     color: #fff;
     font-weight: 500;
@@ -224,7 +224,7 @@
     background: var(--fpt-surface);
     border-radius: var(--fpt-radius-lg);
     overflow: hidden;
-    height: calc(100vh - 110px);
+    height: calc(calc(100vh / var(--zoom, 1)) - 110px);
     min-height: 680px;
     max-height: 900px;
     display: flex;

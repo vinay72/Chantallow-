@@ -29,6 +29,11 @@ export const ORDER_STATUS = {
   delivered: { label: "Delivered", color: "#2c8a5a" },
 };
 
+export const PAYMENT_STATUS = {
+  paid: { label: "Paid", color: "#2c8a5a" },
+  unpaid: { label: "Unpaid", color: "#f0a30a" },
+};
+
 export const PAYMENT_LABELS = {
   bank: "Direct Bank Transfer",
   card: "Credit or Debit Card",
@@ -86,6 +91,7 @@ export const orderTotal = (order) => Math.max(0, orderSubtotal(order) - (order.d
 // Server timeline events -> the "Order History" entries the page shows.
 const HISTORY_STEPS = {
   placed: { title: "Order Placed" },
+  paid: { title: "Payment Received" },
   "in-progress": { title: "Order Processing" },
   packaging: { title: "Product Packaging" },
   shipped: { title: "Product Shipped" },
@@ -122,6 +128,8 @@ function buildHistory(events = []) {
           ? [["Canceled By", e.by === "admin" ? "Chantallow" : "You"]]
           : e.type === "shipped"
           ? shipmentDetails(e.details)
+          : e.type === "paid" && e.details?.paymentIntentId
+          ? [["Transaction ID", e.details.paymentIntentId]]
           : undefined,
     }))
     .reverse();
@@ -170,6 +178,9 @@ function fromServerOrder(o) {
     discount: o.discount,
     shippingCost: o.shipping_cost,
     payment: o.payment,
+    paymentStatus: o.payment_status || "unpaid",
+    paymentIntentId: o.payment_intent_id || "",
+    paidAt: o.paid_at || null,
     address: o.address || {},
     email: o.email || "",
     phone: o.phone || "",
@@ -196,8 +207,15 @@ const fromServerReturn = (r) => ({
 // `user` is the signed-in account (from AuthContext), or null before one is
 // known yet. Profile name/email start out as the real account's, not a
 // placeholder — there's nothing to "replace on first visit" any more.
+// First / last name saved on the account (sign-up or Profile); older accounts
+// only have one `name`, which is split instead.
+function accountName(user) {
+  if (user?.first_name) return { firstName: user.first_name, lastName: user.last_name || "" };
+  return splitName(user?.name);
+}
+
 function initialState(user) {
-  const { firstName, lastName } = splitName(user?.name);
+  const { firstName, lastName } = accountName(user);
   return {
     profile: {
       firstName,
@@ -235,7 +253,10 @@ function load(key, user) {
     if (raw) {
       // eslint-disable-next-line no-unused-vars
       const { orders, returns, ordersStatus, ordersUserId, ...saved } = JSON.parse(raw);
-      return { ...initialState(user), ...saved };
+      const merged = { ...initialState(user), ...saved };
+      // the name saved on the account wins over an older copy kept in this browser
+      if (user?.first_name) merged.profile = { ...merged.profile, ...accountName(user) };
+      return merged;
     }
   } catch (e) {
     /* storage blocked or corrupt — fall back to defaults */
@@ -287,7 +308,7 @@ export function useAccount() {
 export const getOrder = (id) => state.orders.find((o) => o.id === String(id).replace(/^#/, ""));
 
 /* ------------------------------ actions ------------------------------ */
-const randomId = () =>
+export const randomId = () =>
   Array.from({ length: 11 }, () => "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 34)]).join("");
 
 /** Loads the signed-in customer's orders and return requests from the server. */
@@ -309,9 +330,10 @@ export function clearAccountOrders() {
 }
 
 /** Called by the checkout page. Saves the order on the server and returns it. Throws on failure. */
-export async function placeOrder({ items, address, email, phone, payment, shippingCost = 0, discount = 0, notes = "" }) {
+export async function placeOrder({ id = randomId(), paymentIntentId, items, address, email, phone, payment, shippingCost = 0, discount = 0, notes = "" }) {
   const body = {
-    id: randomId(),
+    id,
+    paymentIntentId,
     // the name is kept on the order so the admin can read it even if the product changes
     items: items.map((l) => ({ ...l, name: l.name || lineProduct(l).name })),
     address,
@@ -412,6 +434,7 @@ export async function downloadOrderFile(order, kind = "invoice") {
     money: formatMoney,
     statusLabel: (s) => ORDER_STATUS[s]?.label || s,
     paymentLabel: (p) => PAYMENT_LABELS[p] || p || "-",
+    paymentStatusLabel: (s) => PAYMENT_STATUS[s]?.label || s,
     itemName: (l) => l.name || lineProduct(l).name,
     subtotal: orderSubtotal(order),
     total: orderTotal(order),

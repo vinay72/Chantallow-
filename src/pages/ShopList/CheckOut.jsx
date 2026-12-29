@@ -1,15 +1,16 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { CardCvcElement, CardExpiryElement, CardNumberElement, Elements, useElements, useStripe } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import "./CheckOut.css";
-import paymentCards from "../../assets/footer/footer.png";
+import paymentCards from "../../assets/footer/footer.avif";
 import SiteFooter from "../../components/SiteFooter";
 import { useShop } from "../../context/ShopContext";
 import { useAuth } from "../../context/AuthContext";
 import { formatPrice } from "../../data/products";
-import { placeOrder } from "../../data/account";
+import { loadAccountOrders, placeOrder, randomId, useAccount } from "../../data/account";
 import Header from "../../components/Header";
+import { API_BASE } from "../../api/client";
 
 const stripePromise = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY
   ? loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY)
@@ -36,7 +37,20 @@ const stripeCardStyle = {
 
 const FLAT_RATE = 25.75;
 
-const COUNTRIES = ["India", "United States", "United Kingdom", "Canada", "Australia"];
+const COUNTRIES = ["United States", "India", "United Kingdom", "Canada", "Australia"];
+
+// United States: the 50 states + Washington, D.C. (a fixed list, so it lives here
+// instead of being fetched — the dropdown can never fail to load)
+const US_STATES = [
+  "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut",
+  "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois",
+  "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts",
+  "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada",
+  "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota",
+  "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina",
+  "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington",
+  "West Virginia", "Wisconsin", "Wyoming",
+];
 
 // State -> cities (India). Pick "Other" to type a city that isn't listed.
 const INDIA = {
@@ -60,11 +74,11 @@ const EMPTY_ADDRESS = {
   firstName: "",
   lastName: "",
   company: "",
-  country: "India",
+  country: "United States",
   street1: "",
   street2: "",
-  state: "Rajasthan",
-  city: "Kota",
+  state: "",
+  city: "",
   cityOther: "",
   zip: "",
 };
@@ -82,11 +96,35 @@ const Chevron = ({ open, size = 14, weight = 2 }) => (
   </svg>
 );
 
+// The /checkout route: the page inside Stripe's <Elements>. Lives here (not in
+// the router) so Stripe's script only loads when someone opens checkout.
+export function CheckoutPage() {
+  return stripePromise ? (
+    <Elements stripe={stripePromise}>
+      <CheckOut />
+    </Elements>
+  ) : (
+    <CheckOut />
+  );
+}
+
 export function PaymentStatusPage() {
   const [params] = useSearchParams();
-  const status = params.get("status") === "paid" ? "paid" : "unpaid";
-  const paymentIntentId = params.get("payment_intent_id") || "N/A";
-  const orderId = params.get("order_id") || "N/A";
+  const navigate = useNavigate();
+  const orderId = params.get("order_id") || "";
+  const { user, loading: authLoading } = useAuth();
+  const { orders, ordersStatus } = useAccount();
+
+  // The result shown is what the database recorded for this order, so it
+  // can't be changed by editing the URL and it stays right after a refresh.
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) loadAccountOrders(userId).catch(() => {});
+  }, [userId]);
+
+  const order = orders.find((o) => o.id === orderId);
+  const checking = !order && (authLoading || (userId && ["idle", "loading"].includes(ordersStatus)));
+  const paid = order?.paymentStatus === "paid";
 
   return (
     <div className="co-page">
@@ -104,24 +142,38 @@ export function PaymentStatusPage() {
       <section className="co-content">
         <div className="co-thanks">
           <h2>Stripe Payment Result</h2>
-          <p>
-            <strong>Status:</strong> {status === "paid" ? "paid" : "unpaid"}
-          </p>
-          <p>
-            <strong>Payment intent:</strong> {paymentIntentId}
-          </p>
-          <p>
-            <strong>Order ID:</strong> {orderId}
-          </p>
-          {status === "paid" ? (
-            <p className="co-thanks__note">Your Stripe payment was successful and the order has been recorded.</p>
+          {checking ? (
+            <p>Checking your payment…</p>
+          ) : !order ? (
+            <p className="co-thanks__note">We couldn't find this order on your account. Please sign in and check your orders.</p>
           ) : (
-            <p className="co-thanks__note">Your Stripe payment is still unpaid or was not completed.</p>
+            <>
+              <p>
+                <strong>Status:</strong> {paid ? "paid" : "unpaid"}
+              </p>
+              <p>
+                <strong>Payment intent:</strong> {order.paymentIntentId || "N/A"}
+              </p>
+              <p>
+                <strong>Order ID:</strong> {order.id}
+              </p>
+              {paid ? (
+                <p className="co-thanks__note">Your Stripe payment was successful and the order has been recorded.</p>
+              ) : (
+                <p className="co-thanks__note">Your Stripe payment is still unpaid or was not completed.</p>
+              )}
+            </>
           )}
           <div className="co-thanks__actions">
-            <button type="button" className="co-btn co-btn--primary" onClick={() => window.location.assign("/checkout")}>
-              Back to Checkout
-            </button>
+            {paid ? (
+              <button type="button" className="co-btn co-btn--primary" onClick={() => navigate(`/account/orders/${order.id}`)}>
+                View My Order
+              </button>
+            ) : (
+              <button type="button" className="co-btn co-btn--primary" onClick={() => window.location.assign("/checkout")}>
+                Back to Checkout
+              </button>
+            )}
             <button type="button" className="co-btn co-btn--outline" onClick={() => window.location.assign("/shop-list")}>
               Continue Shopping
             </button>
@@ -149,10 +201,15 @@ function Field({ label, required, error, children, full }) {
   );
 }
 
-function Select({ value, onChange, options, ...rest }) {
+function Select({ value, onChange, options, placeholder, ...rest }) {
   return (
     <div className="co-select">
       <select value={value} onChange={(e) => onChange(e.target.value)} {...rest}>
+        {placeholder && (
+          <option value="" disabled>
+            {placeholder}
+          </option>
+        )}
         {options.map((o) => (
           <option key={o} value={o}>
             {o}
@@ -167,6 +224,7 @@ function Select({ value, onChange, options, ...rest }) {
 /* Address block — used for billing and for "ship to a different address" */
 function AddressFields({ data, set, errors, prefix }) {
   const isIndia = data.country === "India";
+  const isUS = data.country === "United States";
   const cities = isIndia ? [...(INDIA[data.state] || []), "Other"] : [];
 
   return (
@@ -248,6 +306,15 @@ function AddressFields({ data, set, errors, prefix }) {
             options={Object.keys(INDIA)}
             aria-label="State"
           />
+        ) : isUS ? (
+          <Select
+            value={US_STATES.includes(data.state) ? data.state : ""}
+            onChange={(v) => set("state", v)}
+            options={US_STATES}
+            placeholder="Select a state"
+            aria-label="State"
+            autoComplete="address-level1"
+          />
         ) : (
           <input className="co-input" value={data.state} onChange={(e) => set("state", e.target.value)} autoComplete="address-level1" />
         )}
@@ -289,7 +356,7 @@ export default function CheckOut() {
 
   // order box
   const [shippingMethod, setShippingMethod] = useState("free");
-  const [payment, setPayment] = useState("cod");
+  const [payment, setPayment] = useState("card");
   const [agree, setAgree] = useState(false);
   const [cardDetails, setCardDetails] = useState({ name: "", email: "" });
 
@@ -297,8 +364,14 @@ export default function CheckOut() {
   const [placedOrder, setPlacedOrder] = useState(null);
   const [placing, setPlacing] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
+  // A successful charge whose order hasn't been saved yet, so that trying again
+  // saves the order without charging the card a second time.
+  const chargedPayment = useRef(null);
 
-  const apiBaseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+  // Same API address as the rest of the site (api/client.js): empty = this site's own
+  // server, so the live site calls http://168.144.115.199/api/... and local dev goes
+  // through the Vite proxy. Set VITE_API_URL only if the API lives somewhere else.
+  const apiBaseUrl = API_BASE;
 
   const shippingCost = shippingMethod === "flat" ? FLAT_RATE : 0;
   const total = subtotal + shippingCost;
@@ -313,6 +386,21 @@ export default function CheckOut() {
       setLoginOpen(false);
     }
   }, [user]);
+
+  // Prefill the billing name and phone from My Account → Profile. Only blank
+  // fields are filled, so nothing the shopper has typed is ever overwritten.
+  const { profile } = useAccount();
+  useEffect(() => {
+    if (!user || !profile) return;
+    const first = (profile.firstName || "").trim();
+    const last = (profile.lastName || "").trim();
+    setBilling((b) => ({
+      ...b,
+      firstName: b.firstName || first,
+      lastName: b.lastName || last,
+    }));
+    if (profile.phone) setPhone((p) => p || profile.phone);
+  }, [user, profile]);
 
   const setB = (k, v) => setBilling((p) => ({ ...p, [k]: v }));
   const setS = (k, v) => setShipping((p) => ({ ...p, [k]: v }));
@@ -336,8 +424,11 @@ export default function CheckOut() {
     if (!a.street1.trim()) out[`${prefix}street1`] = "Please enter a street address.";
     const city = a.city === "Other" ? a.cityOther : a.city;
     if (!city.trim()) out[`${prefix}city`] = "Please enter a town / city.";
-    if (!a.state.trim()) out[`${prefix}state`] = "Please enter a state.";
-    if (!/^[A-Za-z0-9 -]{3,10}$/.test(a.zip.trim())) out[`${prefix}zip`] = "Please enter a valid ZIP code.";
+    if (!a.state.trim()) out[`${prefix}state`] = a.country === "United States" ? "Please select a state." : "Please enter a state.";
+    const zipOk = a.country === "United States"
+      ? /^\d{5}(-\d{4})?$/.test(a.zip.trim()) // 12345 or 12345-6789
+      : /^[A-Za-z0-9 -]{3,10}$/.test(a.zip.trim());
+    if (!zipOk) out[`${prefix}zip`] = "Please enter a valid ZIP code.";
   };
 
   const handlePlaceOrder = async (e) => {
@@ -370,8 +461,12 @@ export default function CheckOut() {
     let signedIn = Boolean(user);
     if (!user && createAccount) {
       try {
-        const name = [billing.firstName, billing.lastName].filter(Boolean).join(" ").trim() || email.trim();
-        await authRegister(name, email.trim(), password);
+        await authRegister({
+          firstName: billing.firstName.trim() || email.trim(),
+          lastName: billing.lastName.trim(),
+          email: email.trim(),
+          password,
+        });
         signedIn = true;
       } catch (err) {
         setErrors({ email: err.message });
@@ -402,51 +497,63 @@ export default function CheckOut() {
 
     try {
       if (payment === "card") {
-        if (!stripe || !elements) {
-          throw new Error("Stripe is not configured. Please add VITE_STRIPE_PUBLISHABLE_KEY.");
-        }
-        const cardNumber = elements.getElement(CardNumberElement);
-        const cardExpiry = elements.getElement(CardExpiryElement);
-        const cardCvc = elements.getElement(CardCvcElement);
-        if (!cardNumber || !cardExpiry || !cardCvc) {
-          throw new Error("Card details are incomplete. Please enter your card information.");
-        }
-
         setPlacing(true);
         setProcessingPayment(true);
 
-        const paymentIntentResponse = await fetch(`${apiBaseUrl}/api/stripe/create-payment-intent`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            amount: Math.round(total * 100),
-            currency: "usd",
-            orderNo: `CHK-${Date.now()}`,
-            email: (cardDetails.email || email).trim(),
-          }),
-        });
-        const paymentIntentData = await paymentIntentResponse.json();
-        if (!paymentIntentResponse.ok || !paymentIntentData?.clientSecret) {
-          throw new Error(paymentIntentData?.error || "Stripe payment intent could not be created.");
-        }
+        if (!chargedPayment.current) {
+          if (!stripe || !elements) {
+            throw new Error("Stripe is not configured. Please add VITE_STRIPE_PUBLISHABLE_KEY.");
+          }
+          const cardNumber = elements.getElement(CardNumberElement);
+          const cardExpiry = elements.getElement(CardExpiryElement);
+          const cardCvc = elements.getElement(CardCvcElement);
+          if (!cardNumber || !cardExpiry || !cardCvc) {
+            throw new Error("Card details are incomplete. Please enter your card information.");
+          }
 
-        const paymentResult = await stripe.confirmCardPayment(paymentIntentData.clientSecret, {
-          payment_method: {
-            card: cardNumber,
-            billing_details: {
-              name: (cardDetails.name || "").trim() || `${billing.firstName} ${billing.lastName}`.trim(),
+          // The Stripe payment carries the order number, which ties it to this one order.
+          const orderId = randomId();
+          const paymentIntentResponse = await fetch(`${apiBaseUrl}/api/stripe/create-payment-intent`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              amount: Math.round(total * 100),
+              currency: "usd",
+              orderNo: orderId,
               email: (cardDetails.email || email).trim(),
-            },
-          },
-        });
+            }),
+          });
+          const paymentIntentData = await paymentIntentResponse.json();
+          if (!paymentIntentResponse.ok || !paymentIntentData?.clientSecret) {
+            throw new Error(paymentIntentData?.error || "Stripe payment intent could not be created.");
+          }
 
-        if (paymentResult.error) {
-          throw new Error(paymentResult.error.message || "Your card payment was declined.");
+          const paymentResult = await stripe.confirmCardPayment(paymentIntentData.clientSecret, {
+            payment_method: {
+              card: cardNumber,
+              billing_details: {
+                name: (cardDetails.name || "").trim() || `${billing.firstName} ${billing.lastName}`.trim(),
+                email: (cardDetails.email || email).trim(),
+              },
+            },
+          });
+
+          if (paymentResult.error) {
+            throw new Error(paymentResult.error.message || "Your card payment was declined.");
+          }
+          if (paymentResult.paymentIntent?.status !== "succeeded") {
+            throw new Error("Your card payment was not completed.");
+          }
+          chargedPayment.current = { orderId, paymentIntentId: paymentResult.paymentIntent.id };
         }
 
-        const saved = await placeOrder(orderPayload);
-        const paymentStatus = paymentResult.paymentIntent?.status === "succeeded" ? "paid" : "unpaid";
-        navigate(`/checkout/payment-status?status=${paymentStatus}&payment_intent_id=${paymentResult.paymentIntent?.id || ""}&order_id=${saved.id}`);
+        const saved = await placeOrder({
+          ...orderPayload,
+          id: chargedPayment.current.orderId,
+          paymentIntentId: chargedPayment.current.paymentIntentId,
+        });
+        chargedPayment.current = null;
+        navigate(`/checkout/payment-status?order_id=${saved.id}`);
         clearCart();
         showToast && showToast("Payment complete — thank you!");
         return;
@@ -460,7 +567,13 @@ export default function CheckOut() {
       showToast && showToast("Order placed — thank you!");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
-      setErrors({ submit: payment === "card" ? `Card payment couldn't be completed: ${err.message}` : `Your order wasn't placed: ${err.message}` });
+      setErrors({
+        submit: chargedPayment.current
+          ? `Your payment went through, but we couldn't save your order: ${err.message} Please place the order again. Your card won't be charged twice.`
+          : payment === "card"
+          ? `Card payment couldn't be completed: ${err.message}`
+          : `Your order wasn't placed: ${err.message}`,
+      });
       setPlacing(false);
       setProcessingPayment(false);
       requestAnimationFrame(() => {
@@ -530,11 +643,6 @@ export default function CheckOut() {
               Your order <strong>{placedOrder.orderNo}</strong> for <strong>{formatPrice(placedOrder.total)}</strong> has been
               received. A confirmation will be sent to <strong>{placedOrder.email}</strong>.
             </p>
-            {placedOrder.payment === "cod" && (
-              <p className="co-thanks__note">
-                We will collect the payment in cash when your order is delivered.
-              </p>
-            )}
             {placedOrder.payment === "card" && (
               <p className="co-thanks__note">
                 Stripe payment was processed successfully for this order. Your card receipt is attached to the order.
@@ -748,12 +856,6 @@ export default function CheckOut() {
 
                 {/* Payment */}
                 <div className="co-pay">
-                  <label className="co-radio co-radio--lg">
-                    <input type="radio" name="payment" checked={payment === "cod"} onChange={() => setPayment("cod")} />
-                    <span>Cash on delivery</span>
-                  </label>
-                  {payment === "cod" && <p className="co-pay__desc">Pay with cash when your order is delivered.</p>}
-
                   <label className="co-radio co-radio--lg co-radio--card">
                     <input type="radio" name="payment" checked={payment === "card"} onChange={() => setPayment("card")} />
                     <span>Card</span>

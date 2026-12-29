@@ -3,7 +3,7 @@
 // localStorage so it survives refreshes and page navigation.
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { getProductById, isServerProductId } from "../data/products";
+import { getProductById, isServerProductId, priceForSize } from "../data/products";
 import { useAuth } from "./AuthContext";
 
 const ShopContext = createContext(null);
@@ -150,7 +150,11 @@ export function ShopProvider({ children }) {
     const cartItems = useMemo(
         () =>
             cart
-                .map((line) => ({ ...line, product: getProductById(line.productId) || line.product }))
+                .map((line) => {
+                    const product = getProductById(line.productId) || line.product;
+                    // the price follows the jar size in this cart line (2 oz / 4 oz)
+                    return { ...line, product: product && priceForSize(product, line.size) };
+                })
                 .filter((line) => line.product),
         [cart]
     );

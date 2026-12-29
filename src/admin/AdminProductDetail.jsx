@@ -283,7 +283,7 @@ export default function AdminProductDetail() {
           {product.description && (
             <div className="pd-block">
               <h3>Description</h3>
-              <p>{product.description}</p>
+              <p style={{ whiteSpace: 'pre-wrap' }}>{product.description}</p>
             </div>
           )}
 

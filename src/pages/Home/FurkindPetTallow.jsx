@@ -4,34 +4,36 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Ship, PackageCheck } from "lucide-react";
 import "../ShopList/ProductDetail.css";
-import sealRecycle from "../../assets/a.png";
-import sealNatural from "../../assets/b.png";
-import sealMadeWithLove from "../../assets/c.png";
-import front2oz from "../../assets/productdetailimages/Furkind/front 2oz.jpg";
-import front4oz from "../../assets/productdetailimages/Furkind/front 4oz.png";
-import ingredientsLabel from "../../assets/productdetailimages/Furkind/furkind ing.jpg";
-import descriptionLabel from "../../assets/productdetailimages/Furkind/furkind Des.jpg";
+import sealRecycle from "../../assets/a.avif";
+import sealNatural from "../../assets/b.avif";
+import sealMadeWithLove from "../../assets/c.avif";
+import front2oz from "../../assets/productdetailimages/Furkind/front 2oz.avif";
+import front4oz from "../../assets/productdetailimages/Furkind/front 4oz.avif";
+import ingredientsLabel from "../../assets/productdetailimages/Furkind/furkind ing.avif";
+import descriptionLabel from "../../assets/productdetailimages/Furkind/furkind Des.avif";
 import Header from "../../components/Header";
 import SiteFooter from "../../components/SiteFooter";
 import { useShop } from "../../context/ShopContext";
 import ProductReviews, { RatingSummary, useProductReviews } from "../../components/ProductReviews";
 import { api } from "../../api/client";
-import { formatPrice, fromServerProduct, getProductBySlug } from "../../data/products";
+import { formatPrice, fromServerProduct, getProductBySlug, priceForSize } from "../../data/products";
 import { PAGE_STYLES, sb, RelatedCard, HeartIcon, CheckIcon, ScrollTopButton } from "../ShopList/ProductDetail";
+import { getPageZoom } from "../../utils/pageZoom";
+import { useSizeChoice } from "../../data/sizeChoice";
 
 const PRODUCT = getProductBySlug("furkind-pet-tallow");
 
-// 2 oz is the jar photo shown first; the 4 oz photo follows the size switch
-const VIEWS = [
-  { key: "2oz", label: "2 oz", src: front2oz },
-  { key: "4oz", label: "4 oz", src: front4oz },
+// the selected size's jar is the main photo (and first thumbnail); the label photos follow
+const JAR = { "4oz": front4oz, "2oz": front2oz };
+const viewsFor = (size) => [
+  { key: size, label: size === "2oz" ? "2 oz" : "4 oz", src: JAR[size] || front4oz },
   { key: "ingredients", label: "Ingredients", src: ingredientsLabel },
   { key: "description", label: "Description", src: descriptionLabel },
 ];
 
 const SIZES = [
-  { key: "2oz", label: "2 Oz" },
   { key: "4oz", label: "4 Oz" },
+  { key: "2oz", label: "2 Oz" },
 ];
 
 export default function FurkindPetTallow() {
@@ -41,7 +43,10 @@ export default function FurkindPetTallow() {
   const reviews = useProductReviews(PRODUCT.slug);
 
   const [activeView, setActiveView] = useState(0);
-  const [size, setSize] = useState("2oz");
+  // size is shared with the shop list card (data/sizeChoice.js); 4 oz by default
+  const [sizeChoice, setSizeChoice] = useSizeChoice(PRODUCT.id);
+  const size = sizeChoice === "2oz" ? "2oz" : "4oz";
+  const VIEWS = viewsFor(size);
   const [quantity, setQuantity] = useState(1);
 
   // related products come from Admin → Products, like the other detail pages
@@ -62,9 +67,8 @@ export default function FurkindPetTallow() {
 
   // choosing a size shows that size's jar photo
   const chooseSize = (key) => {
-    setSize(key);
-    const i = VIEWS.findIndex((v) => v.key === key);
-    if (i >= 0) setActiveView(i);
+    setSizeChoice(key);
+    setActiveView(0);
   };
 
   /* -------- Pinned gallery scroll effect (same as ProductDetail) -------- */
@@ -83,8 +87,10 @@ export default function FurkindPetTallow() {
       const wrapperRect = wrapper.getBoundingClientRect();
       const maxShift = wrapperRect.height - inner.getBoundingClientRect().height;
       if (maxShift <= 0) return reset();
-      const shift = Math.min(Math.max(HEADER_OFFSET - wrapperRect.top, 0), maxShift);
-      inner.style.transform = `translate3d(0, ${shift}px, 0)`;
+      // Rects are in screen px; the page may be zoomed on large screens (utils/pageZoom)
+      const z = getPageZoom();
+      const shift = Math.min(Math.max(HEADER_OFFSET * z - wrapperRect.top, 0), maxShift);
+      inner.style.transform = `translate3d(0, ${shift / z}px, 0)`;
     };
     let ticking = false;
     const onScroll = () => {
@@ -107,8 +113,10 @@ export default function FurkindPetTallow() {
 
   const liked = isInWishlist(PRODUCT.id);
   const current = VIEWS[activeView] || VIEWS[0];
-  const lineTotal = PRODUCT.price * quantity;
-  const lineSavings = Math.max(0, PRODUCT.oldPrice - PRODUCT.price) * quantity;
+  // price of the selected jar size (2 oz / 4 oz)
+  const sized = priceForSize(PRODUCT, size);
+  const lineTotal = sized.price * quantity;
+  const lineSavings = Math.max(0, sized.oldPrice - sized.price) * quantity;
 
   const handleAddToCart = () => {
     if (addToCart(PRODUCT.id, quantity, size, PRODUCT)) navigate("/cart");
@@ -209,8 +217,8 @@ export default function FurkindPetTallow() {
           <div className="ct-price-row">
             <span className="ct-label">Price</span>
             <div className="ct-price">
-              <span className="ct-price__current">{formatPrice(PRODUCT.price)}</span>
-              <del className="ct-price__old">{formatPrice(PRODUCT.oldPrice)}</del>
+              <span className="ct-price__current">{formatPrice(sized.price)}</span>
+              <del className="ct-price__old">{formatPrice(sized.oldPrice)}</del>
             </div>
           </div>
 

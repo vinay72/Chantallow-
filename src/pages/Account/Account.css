@@ -22,7 +22,7 @@
   background: var(--ua-bg);
   color: var(--ua-ink);
   font-family: var(--ua-body);
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom, 1));
 }
 
 .ua-page *,
@@ -166,7 +166,7 @@
   margin: 0 0 20px;
   font-family: var(--ua-title);
   font-weight: 400;
-  font-size: clamp(48px, 5.4vw, 86px);
+  font-size: clamp(48px, calc(5.4vw / var(--zoom, 1)), 86px);
   line-height: 1.05;
   color: var(--ua-white);
 }

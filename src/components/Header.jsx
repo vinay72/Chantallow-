@@ -13,7 +13,7 @@ import { Heart, Menu, Search, ShoppingCart, X } from "lucide-react";
 import AccountLink from "./AccountLink";
 import { useShop } from "../context/ShopContext";
 import { formatPrice, productPath } from "../data/products";
-import logo from "../assets/logo.png";
+import logo from "../assets/logo.avif";
 import "./Header.css";
 
 const NAV_LINKS = [

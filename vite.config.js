@@ -19,6 +19,10 @@ const proxyOptions = {
   },
 }
 
+// The root .env sets NODE_ENV=development, which made `vite build` ship React's
+// slow development build. Builds are always production builds.
+if (process.argv.includes('build')) process.env.VITE_USER_NODE_ENV = 'production'
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],

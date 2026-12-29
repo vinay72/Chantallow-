@@ -145,7 +145,7 @@ img {
 
 .ct-banner__inner h1 {
   font-family: var(--ct-font-display);
-  font-size: clamp(40px, 5vw, 64px);
+  font-size: clamp(40px, calc(5vw / var(--zoom, 1)), 64px);
   margin: 0 0 16px;
   color: #fff;
   font-weight: 500;
@@ -244,7 +244,7 @@ img {
   background: #ffffff;
   border-radius: var(--ct-radius-lg);
   overflow: hidden;
-  height: calc(100vh - 110px);
+  height: calc(calc(100vh / var(--zoom, 1)) - 110px);
   min-height: 680px;
   max-height: 900px;
   display: flex;
@@ -366,8 +366,9 @@ img {
   font-size: 15px;
   text-transform: none;
   margin: 0 0 5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ct-ink);
+  font-synthesis: weight; /* real bold even though only the regular font weight is loaded */
 }
 
 .ct-copy-block p {
@@ -405,7 +406,7 @@ img {
 
 .ct-size__options {
   display: flex;
-  gap: 26px;
+  gap: 10px;
 }
 
 .ct-size__option {
@@ -425,6 +426,25 @@ img {
 
 .ct-size__option.is-selected {
   font-weight: 600;
+}
+
+/* 4 oz / 2 oz buttons: pill outline, filled green when chosen */
+button.ct-size__option {
+  padding: 8px 18px;
+  border: 1px solid #d3d9d0;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+}
+button.ct-size__option:hover {
+  border-color: var(--ct-accent);
+}
+button.ct-size__option.is-selected {
+  background: var(--ct-accent);
+  border-color: var(--ct-accent);
+  color: #fff;
 }
 
 .ct-price-row {
@@ -900,4 +920,61 @@ html {
     transition: none;
     transform: none;
   }
+}
+
+/* ---------------- Video banner (product page top) ----------------
+   The admin's banner video shown as a framed, cinematic card: rounded corners,
+   a deep shadow and a thin light edge, floating on a deep green backdrop with a
+   soft glow behind it. The whole video always shows (never cropped). */
+.ct-vbanner {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: clamp(20px, 3.5vw, 48px) 16px clamp(28px, 4.5vw, 64px);
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 45%, rgba(86, 140, 92, 0.35) 0%, rgba(86, 140, 92, 0) 70%),
+    linear-gradient(160deg, #2f5233 0%, #1c3322 45%, #122017 100%);
+}
+/* faint fine grain lines for texture */
+.ct-vbanner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 14px);
+}
+.ct-vbanner__media {
+  position: relative;
+  width: fit-content;
+  max-width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 6px; /* light frame around the video */
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04));
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.45),
+    0 10px 24px rgba(0, 0, 0, 0.25);
+  animation: ctVbannerIn 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes ctVbannerIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+.ct-vbanner__video {
+  display: block;
+  width: auto;
+  height: min(calc((100vw - 32px - 12px) * 9 / 16), calc(100svh - 88px - 120px), 560px);
+  max-width: 100%;
+  border-radius: 16px;
+  background: #000;
+  object-fit: contain; /* never stretched or cropped */
+}
+@media (max-width: 900px) {
+  .ct-vbanner { padding: 16px 12px 24px; }
+  .ct-vbanner__media { width: 100%; padding: 4px; border-radius: 16px; }
+  .ct-vbanner__video { width: 100%; height: auto; border-radius: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ct-vbanner__media { animation: none; }
 }

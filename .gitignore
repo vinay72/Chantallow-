@@ -23,7 +23,14 @@ dist-ssr
 *.sln
 *.sw?
 
+
+*.mp4
+*.mov
+*.webm
+
 # Backend secrets + uploaded media
 .env
+.env.*
+!.env.example
 backend/public/uploads/products/*
 !backend/public/uploads/products/.gitkeep

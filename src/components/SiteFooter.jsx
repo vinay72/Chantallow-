@@ -1,129 +1,140 @@
 // src/components/SiteFooter.jsx
-// The footer that was copy-pasted into ProductDetail and AddToCart, now shared.
+// The one footer used on every page (matte black, 4 columns, gold Subscribe button).
+// Styles: SiteFooter.css (classes start with "chf-" so no page stylesheet clashes).
 
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
-import logo from "../assets/logo.png";
-import recentPost1 from "../assets/shop/product/small/1.png";
-import recentPost2 from "../assets/shop/product/small/2.png";
-import recentPost3 from "../assets/shop/product/small/3.png";
-import footerImg from "../assets/footer/footer.png";
+import logo from "../assets/logo.avif";
 import "./SiteFooter.css";
 
-const USEFUL_LINKS = [
-    { label: "Home", path: "/" },
-    { label: "About Us", path: "/aboutus" },
-    { label: "Returns", path: "#" },
-    { label: "Terms & Conditions", path: "/terms-and-conditions" },
-    { label: "Privacy-Policy", path: "/privacy-policy" },
-    { label: "FAQ", path: "/faq" },
-    { label: "Contact Us", path: "/contactus" },
+const IMPORTANT_LINKS = [
+    { label: "About us", to: "/aboutus" },
+    { label: "Contact us", to: "/contactus" },
+    { label: "Track order", to: "/account/orders" },
+    { label: "Shipping policy", to: "/terms-and-conditions" },
+    { label: "Returns and refunds", to: "/return-refund-policy" },
+    { label: "Privacy policy", to: "/privacy-policy" },
 ];
 
-const RECENT_POSTS = [
-    { title: "Hydrated Supple Skin", img: recentPost1 },
-    { title: "Glowing Radiant Skin", img: recentPost2 },
-    { title: "Silky Soft Skin", img: recentPost3 },
+const POPULAR_PRODUCTS = [
+    { label: "Olivine Relief", to: "/product/olivine-relief" },
+    { label: "Amethyst Relief", to: "/product/amethyst-relief" },
+    { label: "Amber Glow", to: "/product/amber-glow" },
+    { label: "Obsidian Infusion", to: "/product/obsidian-infusion" },
+    { label: "Jasper Revive", to: "/product/jasper-revive" },
 ];
 
-const p = { fontSize: 13.5, fontFamily: "Lufga", lineHeight: 2, color: "#5A5A52", margin: "0 0 6px" };
-const h5 = { fontSize: 20, fontWeight: 700, color: "#1C1C1A", margin: "0 0 22px" };
+// Replace "#" with the real social profile addresses
+const SOCIALS = [
+    {
+        label: "Instagram",
+        href: "#",
+        icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" />
+                <circle cx="12" cy="12" r="4.5" />
+                <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none" />
+            </svg>
+        ),
+    },
+    {
+        label: "Facebook",
+        href: "#",
+        icon: (
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M10 23V13H6.500V9H10V6.500C10 3 12 1 15 1h3v4h-2c-1.500 0-2 .7-2 2v2h4l-.6 4H14v10z" />
+            </svg>
+        ),
+    },
+    {
+        label: "YouTube",
+        href: "#",
+        icon: (
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fillRule="evenodd" d="M4 4.500h16a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3zM10 8.500v7l6-3.500z" />
+            </svg>
+        ),
+    },
+];
 
 export default function SiteFooter() {
+    const [email, setEmail] = useState("");
+    const [subscribed, setSubscribed] = useState(false);
+
+    // No newsletter service is connected yet: this only thanks the visitor.
+    const handleSubscribe = (e) => {
+        e.preventDefault();
+        setSubscribed(true);
+        setEmail("");
+    };
+
     return (
-        <footer className="ctw-footer" style={{ background: "#FFFFFF", color: "#1C1C1A", borderTop: "1px solid #F0EEE4" }}>
-            <div className="ctw-footer-grid">
-                <div>
-                    <div style={{ marginBottom: 24 }}>
-                        <img src={logo} alt="Chantallow" style={{ height: 40, width: "auto", display: "block" }} />
-                    </div>
-                    <p style={p}><strong style={{ color: "#1C1C1A" }}>Address :</strong> 000 Wall Street, UK, London</p>
-                    <p style={p}><strong style={{ color: "#1C1C1A" }}>E-mail :</strong> example@info.com</p>
-                    <p style={{ ...p, margin: "0 0 24px" }}><strong style={{ color: "#1C1C1A" }}>Phone :</strong> (000) 000-0000</p>
-                    <h6 style={{ fontSize: 14.5, fontWeight: 700, margin: "0 0 12px" }}>Subscribe To Our Newsletter</h6>
-                    <div style={{ display: "flex", background: "#EAF5EA", borderRadius: 30, overflow: "hidden" }}>
+        <footer className="chf-footer">
+            <div className="chf-grid">
+                <section>
+                    <Link to="/" className="chf-logo" aria-label="Chantallow home">
+                        <img src={logo} alt="Chantallow" />
+                    </Link>
+                    <p>Grass-fed beef tallow skincare, botanical hair care and nourishing pet paw balms.</p>
+                </section>
+
+                <nav className="chf-links" aria-labelledby="chf-links-title">
+                    <h2 id="chf-links-title">Important links</h2>
+                    <ul>
+                        {IMPORTANT_LINKS.map((l) => (
+                            <li key={l.label}>
+                                <Link to={l.to}>{l.label}</Link>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+
+                <nav className="chf-links" aria-labelledby="chf-products-title">
+                    <h2 id="chf-products-title">Popular products</h2>
+                    <ul>
+                        {POPULAR_PRODUCTS.map((l) => (
+                            <li key={l.label}>
+                                <Link to={l.to}>{l.label}</Link>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+
+                <section>
+                    <h2>Newsletter</h2>
+                    <form onSubmit={handleSubscribe}>
                         <input
                             type="email"
-                            placeholder="Your Email Address"
-                            style={{ flex: 1, background: "transparent", border: "none", padding: "14px 20px", color: "#1C1C1A", fontSize: 13.5, outline: "none" }}
+                            name="email"
+                            placeholder="you@example.com"
+                            aria-label="Email address"
+                            autoComplete="email"
+                            required
+                            value={email}
+                            onChange={(e) => {
+                                setEmail(e.target.value);
+                                setSubscribed(false);
+                            }}
                         />
-                        <button
-                            aria-label="Subscribe"
-                            style={{ background: "transparent", border: "none", width: 52, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
-                        >
-                            <ArrowRight size={18} color="#1C1C1A" />
-                        </button>
-                    </div>
-                </div>
-
-                <div>
-                    <h5 style={h5}>Recent Posts</h5>
-                    {RECENT_POSTS.map((t) => (
-                        <div key={t.title} style={{ display: "flex", gap: 16, marginBottom: 20, alignItems: "flex-start" }}>
-                            <div style={{ width: 76, height: 76, borderRadius: 4, background: "#F4F1E6", flexShrink: 0, overflow: "hidden" }}>
-                                <img src={t.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-                            </div>
-                            <div style={{ paddingTop: 6 }}>
-                                <div style={{ fontSize: 17, fontWeight: 700, color: "#1C1C1A", marginBottom: 6, fontFamily: "Lufga" }}>{t.title}</div>
-                                <div style={{ fontSize: 14, color: "#9A9A90", fontFamily: "Lufga" }}>July 23, 2023</div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                <div>
-                    <h5 style={h5}>Useful Links</h5>
-                    {USEFUL_LINKS.map((l) => (
-                        <Link
-                            key={l.label}
-                            to={l.path}
-                            className="ctw-underline-link"
-                            style={{ display: "block", fontSize: 15, fontFamily: "Lufga, sans-serif", color: "#2D2E2F", marginBottom: 14, textDecoration: "none" }}
-                        >
-                            {l.label}
-                        </Link>
-                    ))}
-                </div>
-
-                <div>
-                    <h5 style={h5}>Social Media</h5>
-                    {["Instagram", "Facebook", "YouTube", "Linkedin", "X.Com"].map((l) => (
-                        <a
-                            key={l}
-                            href="#home"
-                            className="ctw-underline-link"
-                            style={{ display: "block", fontSize: 14.5, color: "#3A3A36", marginBottom: 14, textDecoration: "none" }}
-                        >
-                            {l}
-                        </a>
-                    ))}
-                </div>
+                        <button type="submit">Subscribe</button>
+                    </form>
+                    {subscribed && (
+                        <p className="chf-thanks" role="status">
+                            Thanks for subscribing!
+                        </p>
+                    )}
+                    <ul className="chf-social">
+                        {SOCIALS.map((s) => (
+                            <li key={s.label}>
+                                <a href={s.href} aria-label={s.label} target="_blank" rel="noreferrer">
+                                    {s.icon}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
             </div>
-
-            <div
-                style={{
-                    maxWidth: 1360,
-                    margin: "0 auto",
-                    paddingTop: 24,
-                    borderTop: "1px solid #F0EEE4",
-                    display: "flex",
-                    flexWrap: "wrap",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 12,
-                    fontSize: 13.5,
-                    color: "#5A5A52",
-                }}
-            >
-                <p style={{ fontFamily: "Lufga", margin: 0 }}>
-                    © 2026 <span style={{ color: "#41705B", fontWeight: 600 }}>Chantallow</span> Theme. All Rights Reserved.
-                </p>
-                <div className="ctw-footer-payments" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span>We Accept:</span>
-                    <img src={footerImg} alt="Accepted payment methods" style={{ height: 24, display: "block" }} />
-                </div>
-            </div>
+            <p className="chf-copy">&copy; Chantallow. All rights reserved.</p>
         </footer>
     );
 }

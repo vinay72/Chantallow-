@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import "./AddToCart.css";
-import cartBanner from "../../assets/background/bg1.jpg";
+import cartBanner from "../../assets/background/bg1.avif";
 import SiteFooter from "../../components/SiteFooter";
 import { useShop } from "../../context/ShopContext";
 import { formatPrice, productPath } from "../../data/products";

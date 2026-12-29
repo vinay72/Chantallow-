@@ -22,7 +22,7 @@
   background: var(--co-bg);
   color: var(--co-ink);
   font-family: var(--co-body);
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom, 1));
 }
 
 .co-page *,
@@ -140,7 +140,7 @@
   margin: 0 0 18px;
   font-family: var(--co-title);
   font-weight: 400;
-  font-size: clamp(48px, 5.4vw, 76px);
+  font-size: clamp(48px, calc(5.4vw / var(--zoom, 1)), 76px);
   line-height: 1.05;
   color: var(--co-white);
 }

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500;700&family=Marcellus&family=Questrial&display=swap');
 
 @font-face {
   font-family: 'Marcellus';
@@ -43,6 +43,15 @@
   margin: 0;
   font-weight: 500;
   color: var(--ink);
+}
+
+/* footer column titles (Recent Posts, Useful Links, Social Media, Subscribe…):
+   space below, like the footer on the other pages (the rule above sets margin 0) */
+.ct-page .site-footer .footer-title {
+  margin: 0 0 22px;
+}
+.ct-page .site-footer .footer-subtitle {
+  margin: 0 0 14px;
 }
 
 .ct-page p {
@@ -491,6 +500,13 @@
   margin-bottom: 20px;
   text-align: left;
 }
+/* heading on exactly two lines on wider screens: each sentence on its own line,
+   sized so the longer one fits the column */
+.ct-illuminate-line { display: block; }
+@media (min-width: 1025px) {
+  .ct-illuminate-copy h2.ct-illuminate-title { font-size: min(32px, 2.3vw); }
+  .ct-illuminate-line { white-space: nowrap; }
+}
 
 .ct-illuminate-list {
   list-style: none;
@@ -814,10 +830,45 @@
 }
 /* The built-in "Non-Stop Skin Care" banner already has its text in the picture:
    show the whole picture (nothing cropped) and skip the text overlay. */
+/* "Nature's Best" banner shown whole at its own wide shape (no bands, no crop).
+   The row's two boxes share one height: the banner box is 1.777x as wide as the
+   square photo box next to it. */
+.ct-collage-row:has(.is-banner) > * { flex: 1 1 0; }
+.ct-collage-row:has(.is-banner) > .is-banner { flex-grow: 1.777; }
 .ct-collage-small.dark.is-banner {
   padding: 0;
-  align-items: center;
-  background: #3a2c4c;
+  align-items: stretch;
+  aspect-ratio: 1672 / 941;
+  background: #5f1082;
 }
-.ct-collage-small.dark.is-banner img { object-fit: contain; }
+.ct-collage-small.dark.is-banner img { object-fit: cover; }
 .ct-collage-small.dark.is-banner .tag { display: none; }
+/* play button in front of the founder badge — opens the brand video */
+.ct-founder-play {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #3A2C22;
+  color: #fff;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease;
+}
+
+.ct-founder-play:hover {
+  transform: scale(1.06);
+}
+
+/* "Meet the founder" card: founder info and the CEO video button sit side by side;
+   on narrow screens the button wraps below and the divider is hidden */
+.ct-ceo-card { flex-wrap: nowrap; }
+@media (max-width: 1024px) {
+  .ct-ceo-card { flex-wrap: wrap; }
+  .ct-ceo-card__divider { display: none; }
+}

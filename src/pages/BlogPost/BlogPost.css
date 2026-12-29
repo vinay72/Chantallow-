@@ -9,7 +9,7 @@
   --bp-line: #e2e9da;
   --bp-muted: #8a8a80;
 
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom, 1));
   font-family: "DM Sans", sans-serif;
   color: var(--bp-ink);
   background: #fff;
@@ -30,7 +30,7 @@
   max-width: 900px;
   margin: 14px auto 14px;
   font-family: "Marcellus", serif;
-  font-size: clamp(28px, 4.5vw, 48px);
+  font-size: clamp(28px, calc(4.5vw / var(--zoom, 1)), 48px);
   font-weight: 400;
   line-height: 1.2;
   color: var(--bp-ink);
@@ -183,7 +183,11 @@
   margin: 0 0 18px;
   font-family: "Marcellus", serif;
   font-size: 28px;
-  font-weight: 400;
+  /* bold + dark so it reads on the page (Marcellus only ships a regular
+     weight, so the browser is allowed to draw the bold) */
+  font-weight: 700;
+  font-synthesis: weight;
+  color: #2D2E2F;
   text-align: left;
 }
 

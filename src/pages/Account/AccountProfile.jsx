@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import AccountLayout, { Avatar } from "./AccountLayout";
 import { useShop } from "../../context/ShopContext";
 import { saveProfile, useAccount } from "../../data/account";
+import { useAuth } from "../../context/AuthContext";
 
 /**
  * My Account → Profile
@@ -11,6 +12,8 @@ import { saveProfile, useAccount } from "../../data/account";
 export default function AccountProfile() {
   const { profile } = useAccount();
   const { showToast } = useShop();
+  const { updateName } = useAuth();
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(profile);
   const [errors, setErrors] = useState({});
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
@@ -35,7 +38,7 @@ export default function AccountProfile() {
     e.target.value = "";
   };
 
-  const onSave = (e) => {
+  const onSave = async (e) => {
     e.preventDefault();
     const out = {};
     if (!form.firstName.trim()) out.firstName = "Please enter your first name.";
@@ -43,7 +46,18 @@ export default function AccountProfile() {
     if (form.phone && !/^\+?[0-9 ]{7,15}$/.test(form.phone.trim())) out.phone = "Please enter a valid phone number.";
     setErrors(out);
     if (Object.keys(out).length) return;
-    saveProfile({ ...form, firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim(), phone: form.phone.trim() });
+    const firstName = form.firstName.trim();
+    const lastName = form.lastName.trim();
+    // first / last name are kept on the account too, so they show on every device
+    setSaving(true);
+    try {
+      await updateName(firstName, lastName);
+    } catch (err) {
+      setSaving(false);
+      return showToast && showToast(err.message || "Couldn't save your name. Please try again.");
+    }
+    setSaving(false);
+    saveProfile({ ...form, firstName, lastName, email: form.email.trim(), phone: form.phone.trim() });
     showToast && showToast("Profile saved");
   };
 
@@ -106,8 +120,8 @@ export default function AccountProfile() {
             </label>
             {Field({ label: "Birthday", name: "birthday", type: "date" })}
           </div>
-          <button type="submit" className="ua-btn ua-btn--primary">
-            Save Changes
+          <button type="submit" className="ua-btn ua-btn--primary" disabled={saving}>
+            {saving ? "Saving…" : "Save Changes"}
           </button>
         </form>
 

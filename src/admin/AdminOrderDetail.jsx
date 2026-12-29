@@ -7,10 +7,11 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from './api';
 import { ORDER_STATUS, RETURN_STATUS, ReturnActions, StatusPill, formatDate, money } from './orderMeta';
-import { PAYMENT_LABELS, formatAddress, lineProduct, shipmentDetails } from '../data/account';
+import { PAYMENT_LABELS, PAYMENT_STATUS, formatAddress, lineProduct, shipmentDetails } from '../data/account';
 
 const HISTORY_LABELS = {
   placed: 'Order placed',
+  paid: 'Payment received',
   'in-progress': 'Marked in progress',
   packaging: 'Product packaging',
   shipped: 'Product shipped',
@@ -293,6 +294,22 @@ export default function AdminOrderDetail() {
           <dl className="kv">
             <dt>Method</dt>
             <dd>{PAYMENT_LABELS[order.payment] || order.payment || '—'}</dd>
+            <dt>Status</dt>
+            <dd>
+              <StatusPill status={order.payment_status} statuses={PAYMENT_STATUS} />
+            </dd>
+            {order.paid_at && (
+              <>
+                <dt>Paid on</dt>
+                <dd>{formatDate(order.paid_at, true)}</dd>
+              </>
+            )}
+            {order.payment_intent_id && (
+              <>
+                <dt>Stripe payment</dt>
+                <dd>{order.payment_intent_id}</dd>
+              </>
+            )}
             <dt>Subtotal</dt>
             <dd>{money(order.subtotal)}</dd>
             <dt>Discount</dt>
@@ -369,6 +386,9 @@ export default function AdminOrderDetail() {
                   {formatDate(h.at, true)}
                   {h.by && ` · by ${h.by}`}
                 </span>
+                {h.type === 'paid' && h.details?.paymentIntentId && (
+                  <span className="cell-sub">Stripe payment: {h.details.paymentIntentId}</span>
+                )}
                 {h.type === 'shipped' &&
                   shipmentDetails(h.details).map(([k, v]) => (
                     <span key={k} className="cell-sub">

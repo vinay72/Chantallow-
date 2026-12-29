@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { pool, testConnection, isConnectError } = require('./db');
-const { upload } = require('./upload');
+const { upload, uploadProduct, UPLOAD_DIR, BANNER_VIDEO_MAX } = require('./upload');
 const { seedHomeContent } = require('./seed');
 const { sendPasswordResetEmail } = require('./mailer');
 const sanitizeHtml = require('sanitize-html');
@@ -45,7 +45,12 @@ app.use(skipMultipart(express.urlencoded({ extended: true })));
 app.use(skipMultipart(express.json()));
 
 // Uploaded product media is served straight off disk.
-app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads')));
+// (express's mime table predates AVIF, so set that type by hand.)
+app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads'), {
+  setHeaders: (res, file) => {
+    if (file.toLowerCase().endsWith('.avif')) res.setHeader('Content-Type', 'image/avif');
+  },
+}));
 
 // ---------- product helpers ----------
 
@@ -73,16 +78,19 @@ function removeMediaFiles(media) {
   }
 }
 
-// Gallery files arrive under `media`, the cover image under `main_image`.
-const productUploads = upload.fields([
+// Gallery files arrive under `media`, the cover image under `main_image`, and the
+// optional product-page banner video under `banner_video`.
+const productUploadsRaw = uploadProduct.fields([
   { name: 'media', maxCount: 15 },
   { name: 'main_image', maxCount: 1 },
   { name: 'main_image_2oz', maxCount: 1 },
+  { name: 'banner_video', maxCount: 1 },
 ]);
 
 const galleryFiles = (req) => req.files?.media || [];
 const coverFile = (req) => req.files?.main_image?.[0] || null;
 const cover2ozFile = (req) => req.files?.main_image_2oz?.[0] || null;
+const bannerVideoFile = (req) => req.files?.banner_video?.[0] || null;
 const coverUrl = (file) => (file ? '/uploads/products/' + file.filename : null);
 
 // Removes everything this request uploaded (used when the request fails).
@@ -90,6 +98,33 @@ function removeRequestUploads(req) {
   removeMediaFiles(normalizeMedia(galleryFiles(req)));
   if (coverFile(req)) removeMediaFiles([{ url: coverUrl(coverFile(req)) }]);
   if (cover2ozFile(req)) removeMediaFiles([{ url: coverUrl(cover2ozFile(req)) }]);
+  if (bannerVideoFile(req)) removeMediaFiles([{ url: coverUrl(bannerVideoFile(req)) }]);
+}
+
+// The product form allows one big file (the banner video, up to 300MB); every
+// other file keeps the usual 50MB limit, and the banner must really be a video.
+const MAX_PRODUCT_FILE = 50 * 1024 * 1024;
+function productUploads(req, res, next) {
+  productUploadsRaw(req, res, (err) => {
+    if (err) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        removeRequestUploads(req);
+        return res.status(400).json({ success: false, errors: [`That file is too large. Images must be under 50MB and the banner video under ${Math.round(BANNER_VIDEO_MAX / 1024 / 1024)}MB.`] });
+      }
+      return next(err);
+    }
+    const others = [...galleryFiles(req), coverFile(req), cover2ozFile(req)].filter(Boolean);
+    if (others.some((f) => f.size > MAX_PRODUCT_FILE)) {
+      removeRequestUploads(req);
+      return res.status(400).json({ success: false, errors: ['Each image or gallery file must be under 50MB.'] });
+    }
+    const banner = bannerVideoFile(req);
+    if (banner && !banner.mimetype.startsWith('video/')) {
+      removeRequestUploads(req);
+      return res.status(400).json({ success: false, errors: ['The banner video must be a video file (MP4, WEBM or MOV).'] });
+    }
+    next();
+  });
 }
 
 // Parses the JSON `images` alternative to file uploads. Returns null if invalid.
@@ -381,7 +416,7 @@ const HERO_TEXT_SETTING = 'home_hero_text';
 const HERO_BANNER_SETTING = 'home_hero_banner';
 const HERO_TEXT_DEFAULT = {
   heading: 'A New Generation Of\nNatural Tallow Skincare',
-  subtitle: 'Handcrafted wellness using Moringa, Butterfly Pea, and Zechstein Magnesium.',
+  subtitle: 'Discover the nourishing power of grass-fed tallow, infused with nature’s finest botanicals, oils, and minerals to hydrate, restore, and support healthy-looking skin.',
 };
 
 // ---------- about page ----------
@@ -413,9 +448,9 @@ const ABOUT_DEFAULT = {
   // table — see getAboutHighlights() / the /admin/about/highlights routes —
   // not in this settings blob, so they get real ids and their own CRUD.
   illuminate: {
-    heading: 'Illuminate Beauty. Timeless Confidence.',
+    heading: "Chantallow — Nature's Nourishment. Your Skin's Harmony.",
     paragraph:
-      'At Chantallow, we believe in empowering your beauty journey through ancestral wisdom. Our curated collection of nutrient-dense, tallow-based products is designed to enhance your natural allure, fostering timeless confidence by nourishing your skin at a cellular level. Discover the glow within, effortlessly.',
+      "At Chantallow, we believe beautiful skin begins with nature. Inspired by ancestral wisdom, we create thoughtfully crafted, tallow-based skincare that nourishes, replenishes, and supports the skin's natural protective barrier. Our nutrient-rich formulas celebrate the simplicity of nature's ingredients, helping restore moisture, maintain skin softness, and enhance your natural radiance. Experience skincare rooted in tradition, powered by nature, and created to bring out the best in your skin.",
     mainImage: null,
     tagImage: null,
     tagEyebrow: 'Chantallow',
@@ -896,8 +931,8 @@ function cleanAddress(a) {
 }
 
 // One timeline entry, ready to append with `history || $n::jsonb`.
-const historyEntry = (type, by, details) =>
-  JSON.stringify([{ type, at: new Date().toISOString(), by, ...(details ? { details } : {}) }]);
+const historyEvent = (type, by, details) => ({ type, at: new Date().toISOString(), by, ...(details ? { details } : {}) });
+const historyEntry = (type, by, details) => JSON.stringify([historyEvent(type, by, details)]);
 
 // Delivery steps the admin records on an order's timeline. They don't change
 // the order's status (that stays in-progress until it's marked delivered).
@@ -980,9 +1015,32 @@ function validateOrderBody(body) {
       email: clip(body?.email, 200).toLowerCase() || null,
       phone: clip(body?.phone, 40) || null,
       payment: clip(body?.payment, 40) || null,
+      paymentIntentId: clip(body?.paymentIntentId, 255) || null,
       notes: clip(body?.notes, 2000) || null,
     },
   };
+}
+
+// Asks Stripe whether this PaymentIntent really paid for this order. The browser
+// only supplies the id, so a tampered request can't mark an order as paid.
+// Returns the reason it didn't, or null when the payment checks out.
+async function stripePaymentProblem(paymentIntentId, order) {
+  if (!stripe) return 'Stripe is not configured on the server.';
+  if (!/^pi_[A-Za-z0-9_]+$/.test(paymentIntentId)) return 'Invalid Stripe payment reference.';
+
+  let intent;
+  try {
+    intent = await stripe.paymentIntents.retrieve(paymentIntentId);
+  } catch (err) {
+    if (err.type === 'StripeInvalidRequestError') return 'Stripe has no record of this payment.';
+    throw err; // Stripe unreachable etc: the customer can safely retry
+  }
+  if (intent.status !== 'succeeded') return 'This Stripe payment has not been completed.';
+  if (intent.metadata?.orderNo !== order.id) return 'This Stripe payment belongs to a different order.';
+  if (intent.currency !== 'usd' || intent.amount !== Math.round(order.total * 100)) {
+    return 'This Stripe payment does not match the order total.';
+  }
+  return null;
 }
 
 // ======================================================================
@@ -1001,19 +1059,24 @@ api.param('id', (req, res, next, id) =>
 // --- POST /api/auth/register --- (always creates a regular 'user')
 api.post('/auth/register', async (req, res, next) => {
   try {
-    const name = String(req.body?.name || '').trim();
+    // first_name / last_name come from the sign-up form; older clients only send `name`
+    const firstName = String(req.body?.first_name || '').trim();
+    const lastName = String(req.body?.last_name || '').trim();
+    const username = String(req.body?.username || '').trim();
+    const name = [firstName, lastName].filter(Boolean).join(' ') || String(req.body?.name || '').trim();
     const email = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
 
     const errors = [];
-    if (!name) errors.push('Name is required.');
+    if (!name) errors.push('First name is required.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Enter a valid email address.');
     if (password.length < 8) errors.push('Password must be at least 8 characters.');
     if (errors.length) return res.status(400).json({ success: false, errors });
 
     const { rows } = await pool.query(
-      `INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, 'user') RETURNING *`,
-      [name, email, await hashPassword(password)]
+      `INSERT INTO users (name, first_name, last_name, username, email, password_hash, role)
+       VALUES ($1, $2, $3, $4, $5, $6, 'user') RETURNING *`,
+      [name, firstName || null, lastName || null, username || null, email, await hashPassword(password)]
     );
     res.status(201).json(tokenResponse(rows[0]));
   } catch (err) {
@@ -1033,6 +1096,77 @@ api.post('/auth/login', async (req, res, next) => {
     const { rows } = await pool.query('SELECT * FROM users WHERE lower(email) = $1', [email]);
     if (!rows.length || !(await checkPassword(password, rows[0].password_hash))) {
       return res.status(401).json({ success: false, error: 'Invalid email or password' });
+    }
+    res.json(tokenResponse(rows[0]));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- POST /api/auth/google ---  { access_token }
+// "Log In With Google". The site gets a Google access token in a popup (Google
+// Identity Services); we check with Google that the token was issued to OUR
+// client id, read the person's verified email, then sign them in — creating a
+// regular 'user' account on first use, or linking an existing one by email.
+const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
+
+async function googleProfile(accessToken) {
+  const info = await fetch(
+    `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+  );
+  if (!info.ok) return null;
+  const tok = await info.json();
+  // A token issued to some other website must not log anyone in here.
+  if (tok.aud !== GOOGLE_CLIENT_ID && tok.azp !== GOOGLE_CLIENT_ID) return null;
+
+  const res = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) return null;
+  const p = await res.json();
+  if (!p.sub || !p.email) return null;
+  return p;
+}
+
+api.post('/auth/google', async (req, res, next) => {
+  try {
+    if (!GOOGLE_CLIENT_ID) {
+      return res.status(503).json({ success: false, error: 'Google sign-in is not set up yet.' });
+    }
+    const accessToken = String(req.body?.access_token || '');
+    if (!accessToken) return res.status(400).json({ success: false, error: 'Missing Google token.' });
+
+    const p = await googleProfile(accessToken);
+    if (!p) return res.status(401).json({ success: false, error: 'Google sign-in failed. Please try again.' });
+    if (p.email_verified === false || p.email_verified === 'false') {
+      return res.status(401).json({ success: false, error: 'Your Google email address is not verified.' });
+    }
+    const email = String(p.email).trim().toLowerCase();
+
+    // 1) already linked  2) same email -> link it  3) brand-new account
+    let { rows } = await pool.query('SELECT * FROM users WHERE google_id = $1', [p.sub]);
+    if (!rows.length) {
+      ({ rows } = await pool.query(
+        `UPDATE users SET google_id = $1, updated_at = now()
+          WHERE lower(email) = $2 AND google_id IS NULL RETURNING *`,
+        [p.sub, email]
+      ));
+    }
+    if (!rows.length) {
+      const taken = await pool.query('SELECT 1 FROM users WHERE lower(email) = $1', [email]);
+      if (taken.rows.length) {
+        // that email's account is already linked to a different Google account
+        return res.status(409).json({ success: false, error: 'This email is linked to a different Google account.' });
+      }
+      const firstName = String(p.given_name || '').trim();
+      const lastName = String(p.family_name || '').trim();
+      const name = [firstName, lastName].filter(Boolean).join(' ') || String(p.name || '').trim() || email.split('@')[0];
+      const unusablePassword = await hashPassword(crypto.randomBytes(32).toString('hex'));
+      ({ rows } = await pool.query(
+        `INSERT INTO users (name, first_name, last_name, email, password_hash, role, google_id)
+         VALUES ($1, $2, $3, $4, $5, 'user', $6) RETURNING *`,
+        [name, firstName || null, lastName || null, email, unusablePassword, p.sub]
+      ));
     }
     res.json(tokenResponse(rows[0]));
   } catch (err) {
@@ -1351,31 +1485,69 @@ api.get('/products/:id', async (req, res, next) => {
 
 // ------------------------- signed in (any role) -------------------------
 
+// --- PATCH /api/auth/me --- body: { first_name, last_name } (My Account → Profile)
+api.patch('/auth/me', requireAuth, async (req, res, next) => {
+  try {
+    const firstName = String(req.body?.first_name || '').trim();
+    const lastName = String(req.body?.last_name || '').trim();
+    if (!firstName) return res.status(400).json({ success: false, error: 'First name is required.' });
+    const name = [firstName, lastName].filter(Boolean).join(' ');
+    const { rows } = await pool.query(
+      `UPDATE users SET first_name = $1, last_name = $2, name = $3, updated_at = now()
+       WHERE id = $4 RETURNING *`,
+      [firstName, lastName || null, name, req.user.id]
+    );
+    if (!rows.length) return res.status(404).json({ success: false, error: 'Account no longer exists.' });
+    res.json({ success: true, user: publicUser(rows[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // --- GET /api/auth/me ---
 api.get('/auth/me', requireAuth, (req, res) => {
   res.json({ success: true, user: req.user });
 });
 
 // --- POST /api/orders --- (checkout; guests allowed, signed-in orders are linked to the account)
+// With a paymentIntentId, the order is only saved once Stripe confirms that payment.
 api.post('/orders', optionalAuth, async (req, res, next) => {
+  const { errors, values: v } = validateOrderBody(req.body);
+  if (errors.length) return res.status(400).json({ success: false, errors });
+
   try {
-    const { errors, values: v } = validateOrderBody(req.body);
-    if (errors.length) return res.status(400).json({ success: false, errors });
+    const paid = Boolean(v.paymentIntentId);
+    if (paid) {
+      const problem = await stripePaymentProblem(v.paymentIntentId, v);
+      if (problem) return res.status(402).json({ success: false, error: problem });
+    }
+
+    const history = [historyEvent('placed', 'customer')];
+    if (paid) history.push(historyEvent('paid', 'stripe', { paymentIntentId: v.paymentIntentId }));
 
     const { rows } = await pool.query(
       `INSERT INTO orders (id, user_id, email, customer_name, phone, address, notes, items,
-                           subtotal, discount, shipping_cost, total, payment, history)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+                           subtotal, discount, shipping_cost, total, payment, history,
+                           payment_status, payment_intent_id, paid_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
        RETURNING *`,
       [
         v.id, req.user?.id || null, v.email, v.customerName, v.phone, v.address && JSON.stringify(v.address),
         v.notes, JSON.stringify(v.items), v.subtotal, v.discount, v.shippingCost, v.total, v.payment,
-        historyEntry('placed', 'customer'),
+        JSON.stringify(history),
+        paid ? 'paid' : 'unpaid', v.paymentIntentId, paid ? new Date().toISOString() : null,
       ]
     );
     res.status(201).json({ success: true, order: publicOrder(rows[0]) });
   } catch (err) {
     if (err.code === '23505') {
+      // A retry after the first save worked but its response got lost: that's the same order.
+      if (v.paymentIntentId) {
+        const { rows } = await pool
+          .query('SELECT * FROM orders WHERE id = $1 AND payment_intent_id = $2', [v.id, v.paymentIntentId])
+          .catch(() => ({ rows: [] }));
+        if (rows.length) return res.json({ success: true, order: publicOrder(rows[0]) });
+      }
       return res.status(409).json({ success: false, error: 'An order with that number already exists.' });
     }
     next(err);
@@ -1508,6 +1680,7 @@ api.post('/products', adminOnly, productUploads, async (req, res, next) => {
     }
 
     const { errors, values } = validateProductBody(req.body, media, coverFile(req), { isCreate: true });
+    if (!bannerVideoFile(req)) errors.push('Add a banner video.');
     if (errors.length) {
       removeRequestUploads(req);
       return res.status(400).json({ success: false, errors });
@@ -1515,15 +1688,15 @@ api.post('/products', adminOnly, productUploads, async (req, res, next) => {
 
     const { rows } = await pool.query(
       `INSERT INTO products (name, subname, description, ingredients, directions, price, compare_at_price,
-                             category, size, stock_status, images, main_image, main_image_2oz)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+                             category, size, stock_status, images, main_image, main_image_2oz, banner_video)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        RETURNING *`,
       [
         values.name, values.subname || null, values.description || null,
         values.ingredients || null, values.directions || null,
         values.price, values.compare_at_price, values.category || null,
         values.size || null, values.stock_status, JSON.stringify(media),
-        coverUrl(coverFile(req)), coverUrl(cover2ozFile(req)),
+        coverUrl(coverFile(req)), coverUrl(cover2ozFile(req)), coverUrl(bannerVideoFile(req)),
       ]
     );
     res.status(201).json({ success: true, product: rows[0] });
@@ -1576,23 +1749,32 @@ api.put('/products/:id', adminOnly, productUploads, async (req, res, next) => {
     let cover2oz = previousCover2oz;
     if (cover2ozFile(req)) cover2oz = coverUrl(cover2ozFile(req));
     else if (req.body.remove_main_image_2oz === '1') cover2oz = null;
+    // banner video: a new upload replaces it; remove_banner_video=1 clears it; otherwise keep it
+    const previousBannerVideo = existing[0].banner_video;
+    let bannerVideo = previousBannerVideo;
+    if (bannerVideoFile(req)) bannerVideo = coverUrl(bannerVideoFile(req));
+    else if (req.body.remove_banner_video === '1') bannerVideo = null;
     if (!cover) {
       removeRequestUploads(req);
       return res.status(400).json({ success: false, errors: ['Add a cover image.'] });
+    }
+    if (!bannerVideo) {
+      removeRequestUploads(req);
+      return res.status(400).json({ success: false, errors: ['Add a banner video.'] });
     }
 
     const { rows } = await pool.query(
       `UPDATE products
        SET name = $1, subname = $2, description = $3, ingredients = $4, directions = $5,
            price = $6, compare_at_price = $7, category = $8, size = $9, stock_status = $10,
-           images = $11, main_image = $12, main_image_2oz = $13, updated_at = now()
-       WHERE id = $14
+           images = $11, main_image = $12, main_image_2oz = $13, banner_video = $14, updated_at = now()
+       WHERE id = $15
        RETURNING *`,
       [
         values.name, values.subname || null, values.description || null,
         values.ingredients || null, values.directions || null,
         values.price, values.compare_at_price, values.category || null,
-        values.size || null, values.stock_status, JSON.stringify(media), cover, cover2oz, req.params.id,
+        values.size || null, values.stock_status, JSON.stringify(media), cover, cover2oz, bannerVideo, req.params.id,
       ]
     );
 
@@ -1601,6 +1783,7 @@ api.put('/products/:id', adminOnly, productUploads, async (req, res, next) => {
     removeMediaFiles(previous.filter((m) => !stillUsed.has(m.url)));
     if (previousCover && previousCover !== cover) removeMediaFiles([{ url: previousCover }]);
     if (previousCover2oz && previousCover2oz !== cover2oz) removeMediaFiles([{ url: previousCover2oz }]);
+    if (previousBannerVideo && previousBannerVideo !== bannerVideo) removeMediaFiles([{ url: previousBannerVideo }]);
 
     res.json({ success: true, product: rows[0] });
   } catch (err) {
@@ -1612,7 +1795,7 @@ api.put('/products/:id', adminOnly, productUploads, async (req, res, next) => {
 // --- DELETE /api/products/:id ---
 api.delete('/products/:id', adminOnly, async (req, res, next) => {
   try {
-    const { rows } = await pool.query('DELETE FROM products WHERE id = $1 RETURNING images, main_image, main_image_2oz', [
+    const { rows } = await pool.query('DELETE FROM products WHERE id = $1 RETURNING images, main_image, main_image_2oz, banner_video', [
       req.params.id,
     ]);
     if (!rows.length) return res.status(404).json({ success: false, error: 'Product not found' });
@@ -1621,6 +1804,7 @@ api.delete('/products/:id', adminOnly, async (req, res, next) => {
     removeMediaFiles(rows[0].images);
     if (rows[0].main_image) removeMediaFiles([{ url: rows[0].main_image }]);
     if (rows[0].main_image_2oz) removeMediaFiles([{ url: rows[0].main_image_2oz }]);
+    if (rows[0].banner_video) removeMediaFiles([{ url: rows[0].banner_video }]);
     res.json({ success: true, deleted: Number(req.params.id) });
   } catch (err) {
     next(err);
@@ -2785,9 +2969,11 @@ app.get('/', (req, res) => {
     endpoints: [
       'POST   /api/auth/register',
       'POST   /api/auth/login',
+      'POST   /api/auth/google',
       'POST   /api/auth/forgot-password',
       'POST   /api/auth/reset-password',
       'GET    /api/auth/me              (signed in)',
+      'PATCH  /api/auth/me              (signed in) first_name, last_name',
       'POST   /api/orders               (guest or signed in)',
       'GET    /api/orders/mine          (signed in)',
       'POST   /api/orders/:orderId/cancel (signed in, own order)',
@@ -2877,6 +3063,27 @@ app.use((err, req, res, next) => {
 
 // ---------- startup ----------
 
+// One-time: Olivine Relief's banner video used to be built into the website
+// (src/assets/Olivine relief_v2.mp4). Copy it into the product uploads and save
+// it on the product, so the admin panel shows it and can replace it. Runs only
+// while the product has no banner video and the file is next to the backend.
+async function seedOlivineBannerVideo() {
+  const source = path.join(__dirname, '..', 'src', 'assets', 'Olivine relief_v2.mp4');
+  if (!fs.existsSync(source)) return;
+  const { rows } = await pool.query(
+    `SELECT id FROM products WHERE lower(trim(name)) = 'olivine relief' AND banner_video IS NULL`
+  );
+  if (!rows.length) return;
+  const fileName = 'olivine-relief-banner-video.mp4';
+  const target = path.join(UPLOAD_DIR, fileName);
+  if (!fs.existsSync(target)) await fs.promises.copyFile(source, target);
+  await pool.query(`UPDATE products SET banner_video = $1, updated_at = now() WHERE id = ANY($2::int[])`, [
+    '/uploads/products/' + fileName,
+    rows.map((r) => r.id),
+  ]);
+  console.log('Olivine Relief banner video added to the product.');
+}
+
 testConnection()
   .then(async (info) => {
     console.log(`Connected to PostgreSQL database "${info.db}"`);
@@ -2884,6 +3091,7 @@ testConnection()
       await ensureSchema();
       await seedAccounts();
       await seedHomeContent();
+      await seedOlivineBannerVideo().catch((e) => console.error('Olivine banner video not added:', e.message));
       console.log('Database tables ready.');
     } catch (e) {
       console.error('Failed to set up database tables:', e.message);

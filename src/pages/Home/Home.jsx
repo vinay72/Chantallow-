@@ -1,4 +1,9 @@
 import React, { useState } from "react";
+import SiteFooter from "../../components/SiteFooter";
+import VideoModal from "../../components/VideoModal";
+import furkindVideo from "../../assets/Furkind Pet Tallow (1).mp4";
+import { USEFUL_LINKS } from "../../data/footerLinks";
+import footerLogo from "../../assets/logo-footer.avif"; // logo without the empty space on its left
 import Header from "../../components/Header";
 import {
   Heart,
@@ -18,97 +23,155 @@ import {
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import "./Home.css";
+import { getPageZoom } from "../../utils/pageZoom";
 import "../../components/SiteFooter.css";
-import logo from "../../assets/logo.png";
-import logo2 from "../../assets/logo2.jpg";   // adjust path to where you place it
+import logo from "../../assets/logo.avif";
+import logo2 from "../../assets/logo2.avif";   // adjust path to where you place it
 
-import bannerMedia1 from "../../assets/banner-media1.png";
-import pic1 from "../../assets/pic1.png";
-import pic2 from "../../assets/pic2.png";
-import lavender from "../../assets/lavender.png";
+import bannerMedia1 from "../../assets/banner-media1.avif";
+import pic1 from "../../assets/pic1.avif";
+import pic2 from "../../assets/pic2.avif";
+import lavender from "../../assets/lavender.avif";
 
 import CollectionCard from "../../components/CollectionCard";
 import { useShop } from "../../context/ShopContext";
-import { PRODUCTS as CATALOGUE, formatPrice, fromServerCombo, fromServerProduct, getProductById } from "../../data/products";
+import { PRODUCTS as CATALOGUE, formatPrice, fromServerCombo, fromServerProduct, getProductById, priceForSize, sizeKey } from "../../data/products";
 import { useCachedApi } from "../../api/useCachedApi";
 import { mediaUrl } from "../../api/client";
 
-import petMap from "../../assets/map/map2.png";
-import petDog from "../../assets/pet/dog.png";
-import petCat from "../../assets/pet/cat.png";
-import petJars from "../../assets/pet/P1.png";
+import petMap from "../../assets/map/map2.avif";
+import petDog from "../../assets/pet/dog.avif";
+import petCat from "../../assets/pet/cat.avif";
+import petJars from "../../assets/pet/P1.avif";
 
-import completeCareBg from "../../assets/about/bg1.png";
+import completeCareBg from "../../assets/about/bg1.avif";
+import completeCareBgMobile from "../../assets/about/bg1-mobile.avif";
 import lineSvg from "../../assets/line.svg";   // adjust path to where you place it
 
-import moringaLeaf from "../../assets/collection/2.png";   // moringa
-import lavenderSprig from "../../assets/collection/3.png"; // lavender
+import moringaLeaf from "../../assets/collection/2.avif";   // moringa
+import lavenderSprig from "../../assets/collection/3.avif"; // lavender
 
 // MORE COLLECTIONS IMAGES
 
-import missionPortrait from "../../assets/about/abut.png";
+import missionPortrait from "../../assets/about/abut.avif";
+// "We Bridge The Gap" circles: jar photos cut out on white (override the uploaded photo by name)
+import missionAmberGlow from "../../assets/home/jars/amber-glow.avif";
+import missionAmethystRelief from "../../assets/home/jars/amethyst-relief.avif";
+import missionBareWhippedTallow from "../../assets/home/jars/bare-whipped-tallow.avif";
+import missionJasperRevive from "../../assets/home/jars/jasper-revive.avif";
+import missionMalachiteFusion from "../../assets/home/jars/malachite-fusion.avif";
+import missionObsidianInfusion from "../../assets/home/jars/obsidian-infusion.avif";
+import missionOlivineRelief from "../../assets/home/jars/olivine-relief.avif";
+import missionTalumaHairCare from "../../assets/home/jars/taluma-hair-care.avif";
+// "Our Best Sellers" + the similar-products cards: latest jar photos (same cut-out 4 oz images as the shop list), by product name
+import bestAmberGlow from "../../assets/shop/4oz/amber-glow.avif";
+import bestAmethystRelief from "../../assets/shop/4oz/amethyst-relief.avif";
+import bestBareWhippedTallow from "../../assets/shop/4oz/bare-whipped-tallow.avif";
+import bestJasperRevive from "../../assets/shop/4oz/jasper-revive.avif";
+import bestMalachiteFusion from "../../assets/shop/4oz/malachite-fusion.avif";
+import bestObsidianInfusion from "../../assets/shop/4oz/obsidian-infusion.avif";
+import bestOlivineRelief from "../../assets/shop/4oz/olivine-relief.avif";
+import bestTalumaHairCare from "../../assets/shop/4oz/taluma-hair-care.avif";
+const BEST_SELLER_IMAGES = {
+    "amber glow": bestAmberGlow,
+    "amethyst relief": bestAmethystRelief,
+    "bare whipped tallow": bestBareWhippedTallow,
+    "jasper revive": bestJasperRevive,
+    "malachite fusion": bestMalachiteFusion,
+    "obsidian infusion": bestObsidianInfusion,
+    "olivine relief": bestOlivineRelief,
+    "taluma hair care": bestTalumaHairCare,
+};
+const MISSION_JAR_IMAGES = {
+    "amber glow": missionAmberGlow,
+    "amethyst relief": missionAmethystRelief,
+    "bare whipped tallow": missionBareWhippedTallow,
+    "jasper revive": missionJasperRevive,
+    "malachite fusion": missionMalachiteFusion,
+    "obsidian infusion": missionObsidianInfusion,
+    "olivine relief": missionOlivineRelief,
+    "taluma hair care": missionTalumaHairCare,
+};
+
 // "Our Best Sellers" photos (src/assets/banner). If your files are .jpg, change the extensions below.
 // NOTE: the file named "Amber Glow" actually shows the OLIVINE RELIEF jar.
-import bestOlivine from "../../assets/banner/AmberGlow.png";       // Olivine Relief jar
-import bestBare from "../../assets/banner/BareHydrate.png";        // Bare Whipped Tallow jar
-import bestMalachite from "../../assets/banner/MalachiteFusion.png"; // Malachite Fusion jar
-import bestTaluma from "../../assets/banner/TalumaHairCare.png";  // Taluma Hair Care jar
+import bestOlivine from "../../assets/banner/AmberGlow.avif";       // Olivine Relief jar
+import bestBare from "../../assets/banner/BareHydrate.avif";        // Bare Whipped Tallow jar
+import bestMalachite from "../../assets/banner/MalachiteFusion.avif"; // Malachite Fusion jar
+import bestTaluma from "../../assets/banner/TalumaHairCare.avif";  // Taluma Hair Care jar
 
 // SIMILAR PROFILES IMAGES
 
-import similarPortrait from "../../assets/about/pic12.jpeg";
+import furkindBenefit1 from "../../assets/furkind-benefits/benefit-1.png"; // cream swirl
+import furkindBenefit2 from "../../assets/furkind-benefits/benefit-2.png"; // paw
+import furkindBenefit3 from "../../assets/furkind-benefits/benefit-3.png"; // oil drop
+import furkindBenefit4 from "../../assets/furkind-benefits/benefit-4.png"; // coconut
+import furkindBenefit5 from "../../assets/furkind-benefits/benefit-5.png"; // yellow balm
+import furkindBenefit6 from "../../assets/furkind-benefits/benefit-6.png"; // happy dog
+import similarPortrait from "../../assets/about/taluma-portrait.png"; // man holding Taluma Hair Care
 
-import similarImg2 from "../../assets/shop/product/Similar/3.png"; // Jasper Revive 4oz + 2oz
-import similarImg3 from "../../assets/shop/product/Similar/5.png"; // Obsidian Infusion 4oz + 2oz
+import similarImg2 from "../../assets/shop/product/Similar/3.avif"; // Jasper Revive 4oz + 2oz
+import similarImg3 from "../../assets/shop/product/Similar/5.avif"; // Obsidian Infusion 4oz + 2oz
 
 // SAVING SECTION IMAGES
 
-import savingImg1 from "../../assets/shop/product/savings/4.png"; // Malachite Fusion
-import savingImg2 from "../../assets/shop/product/savings/2.png"; // Amethyst Relief
-import savingImg3 from "../../assets/shop/product/savings/1.png"; // Obsidian Infusion
-import savingBanner from "../../assets/about/pic1 111.png"; // applying tallow crème to tattooed skin (full-resolution original)
+import savingImg1 from "../../assets/shop/product/savings/4.avif"; // Malachite Fusion
+import savingImg2 from "../../assets/shop/product/savings/2.avif"; // Amethyst Relief
+import savingImg3 from "../../assets/shop/product/savings/1.avif"; // Obsidian Infusion
+import savingMalachiteJar from "../../assets/shop/4oz/malachite-fusion.avif"; // latest cut-out jar photo
+import savingJasperJar from "../../assets/shop/4oz/jasper-revive.avif";       // latest cut-out jar photo
+// Jar photos for the tattoo section, keyed by product name (lowercase). These win
+// over the product's own photo and any card photo set in Admin.
+const SAVING_JAR_IMAGES = {
+    "malachite fusion": savingMalachiteJar,
+    "jasper revive": savingJasperJar,
+};
+import savingBanner from "../../assets/about/pic1 111.avif"; // applying tallow crème to tattooed skin (full-resolution original)
 
 // FEATURED OFFERS IMAGES
 
-import cosmetic5 from "../../assets/cosmetic/5.png";
-import cosmetic6 from "../../assets/cosmetic/6.png";
-import cosmetic7 from "../../assets/cosmetic/7.png";
-import cosmetic8 from "../../assets/cosmetic/8.png";
+import offerAmberGlow from "../../assets/offers/amber-glow.avif";
+import offerOlivineRelief from "../../assets/offers/olivine-relief.avif";
+import offerMalachiteFusion from "../../assets/offers/malachite-fusion.avif";
+import offerJasperRevive from "../../assets/offers/jasper-revive.avif";
 
-import painImg from "../../assets/recent/pain.png";
+import painImg from "../../assets/recent/pain.avif";
+// "Soothe Sore Muscles" section: latest jar photo, transparent so it sits on the cream background
+import shortlistOlivineJar from "../../assets/home/jars-transparent/olivine-relief.avif";
+const SHORTLIST_JAR_IMAGES = { "olivine relief": shortlistOlivineJar };
 // SHORTLIST SECTION IMAGES
-import shortlistBanner from "../../assets/about/pic111112.png";
-import shortlistImg1 from "../../assets/recent/6.png"; // Olivine Relief
-import shortlistImg2 from "../../assets/recent/4.png"; // Malachite Fusion
-import shortlistImg3 from "../../assets/recent/3.png"; // Jasper Revive
-import shortlistImg4 from "../../assets/recent/2.png"; // Amethyst Relief
+import shortlistBanner from "../../assets/about/pic111112.avif";
+import shortlistImg1 from "../../assets/recent/6.avif"; // Olivine Relief
+import shortlistImg2 from "../../assets/recent/4.avif"; // Malachite Fusion
+import shortlistImg3 from "../../assets/recent/3.avif"; // Jasper Revive
+import shortlistImg4 from "../../assets/recent/2.avif"; // Amethyst Relief
 
 // FOOTER IMAGES
 
-import recentPost1 from "../../assets/shop/product/small/1.png";
-import recentPost2 from "../../assets/shop/product/small/2.png";
-import recentPost3 from "../../assets/shop/product/small/3.png";
-import footerImg from "../../assets/footer/footer.png";
+import recentPost1 from "../../assets/shop/product/small/1.avif";
+import recentPost2 from "../../assets/shop/product/small/2.avif";
+import recentPost3 from "../../assets/shop/product/small/3.avif";
+import footerImg from "../../assets/footer/footer.avif";
 
 // Real product jar photography used in the "Mission Strip" circular grid
-import amberGlowJar from "../../assets/beauty/amber-glow.jpg";
-import amethystReliefJar from "../../assets/productdetailimages/Amethyst Relief/front 4oz.png";
-import jasperReviveJar from "../../assets/beauty/jasper-revive.jpg";
-import malachiteFusionJar from "../../assets/beauty/malachite-fusion.jpg";
-import olivineReliefJar from "../../assets/beauty/olivine-relief.jpg";
-import obsidianInfusionJar from "../../assets/beauty/obsidian-infusion.jpg";
-import talumaHairCareJar from "../../assets/beauty/taluma-hair-care.jpg";
-import bareWhippedTallowJar from "../../assets/beauty/bare-whipped-tallow.jpg";
+import amberGlowJar from "../../assets/beauty/amber-glow.avif";
+import amethystReliefJar from "../../assets/productdetailimages/Amethyst Relief/front 4oz.avif";
+import jasperReviveJar from "../../assets/beauty/jasper-revive.avif";
+import malachiteFusionJar from "../../assets/beauty/malachite-fusion.avif";
+import olivineReliefJar from "../../assets/beauty/olivine-relief.avif";
+import obsidianInfusionJar from "../../assets/beauty/obsidian-infusion.avif";
+import talumaHairCareJar from "../../assets/beauty/taluma-hair-care.avif";
+import bareWhippedTallowJar from "../../assets/beauty/bare-whipped-tallow.avif";
 
 // Product photography used in the "Experience, The Tallow Collection" cards
-import collectionImg1 from "../../assets/product/new/1.jpg";
-import collectionImg2 from "../../assets/product/new/2.jpg";
-import collectionImg3 from "../../assets/product/new/3.jpg";
-import collectionImg4 from "../../assets/product/new/4.jpg";
-import collectionImg5 from "../../assets/product/new/5.jpg";
-import collectionImg6 from "../../assets/product/new/6.jpg";
-import collectionImg7 from "../../assets/product/new/7.jpg"; // Bare Whipped Tallow
-import collectionImg8 from "../../assets/product/new/8.jpg"; // Taluma Hair Care
+import collectionImg1 from "../../assets/product/new/1.avif";
+import collectionImg2 from "../../assets/product/new/2.avif";
+import collectionImg3 from "../../assets/product/new/3.avif";
+import collectionImg4 from "../../assets/product/new/4.avif";
+import collectionImg5 from "../../assets/product/new/5.avif";
+import collectionImg6 from "../../assets/product/new/6.avif";
+import collectionImg7 from "../../assets/product/new/7.avif"; // Bare Whipped Tallow
+import collectionImg8 from "../../assets/product/new/8.avif"; // Taluma Hair Care
 
 const IMAGES = {
     heroPortrait: bannerMedia1,
@@ -172,8 +235,8 @@ const SIMILAR_PROFILES = [
 // Admin → Home → Pure Care for Every Tattoo load (and if none are picked or the
 // server can't be reached).
 const SAVING_LEFT = [
-    { id: 1, name: "Malachite Fusion", sub: "Moringa + Butterfly Pea", price: "$00.00", was: "$00.00", img: savingImg1, path: "/shop-list" },
-    { id: 2, name: "Amethyst Relief", sub: "Lavender Whipped Tallow", price: "$00.00", was: "$00.00", img: savingImg2, badge: true, path: "/shop-list" },
+    { id: 1, name: "Malachite Fusion", sub: "Moringa + Butterfly Pea", price: "$00.00", was: "$00.00", img: savingImg1, path: "/product/malachite-fusion" },
+    { id: 2, name: "Amethyst Relief", sub: "Lavender Whipped Tallow", price: "$00.00", was: "$00.00", img: savingImg2, badge: true, path: "/product/amethyst-relief" },
     // Only two products are shown. Uncomment to bring these back:
     // { id: 3, name: "Amber Glow", sub: "Manuka + Lavender", price: "$00.00", was: "$00.00", img: savingImg3, path: "/shop-list" },
     // { id: 4, seeAll: true },
@@ -186,13 +249,13 @@ const SHORTLIST_RIGHT = [
     { id: 4, name: "Amethyst Relief", sub: "Lavender Infused & Whipped Tallow", price: "$40", was: "$95", sale: "Up To 40% Off", img: shortlistImg4 },
 ];
 
+// "Featured offer for you" carousel. noText: the photo already carries its own
+// wording (e.g. "10% Off · Unique Deal · Collect Now"), so no sale text is laid over it.
 const FEATURED_OFFERS = [
-    { id: 1, label: "Sale Up to 10% Off", title: "Summer", year: "2026", textColor: "#fff", img: cosmetic8 },
-    { id: 2, label: "Sale Up to 10% Off", title: "Summer", year: "2026", textColor: "#fff", img: cosmetic6 },
-    { id: 3, label: "20% Off", title: "Unbeatable", bgTitle: "Sale", textColor: "#fff", img: cosmetic7 },
-    { id: 4, label: "10% Off", title: "Unique Deals", textColor: "#fff", img: cosmetic5 },
-    { id: 5, label: "Sale Up to 5% Off", title: "Summer", year: "2026", textColor: "#fff", img: cosmetic6 },
-    { id: 6, label: "10% Off", title: "Unbeatable", bgTitle: "Sale", textColor: "#fff", img: cosmetic7 },
+    { id: 1, label: "Sale Up to 10% Off", title: "Summer", year: "2026", textColor: "#fff", img: offerAmberGlow, noText: true },
+    { id: 2, label: "Sale Up to 10% Off", title: "Summer", year: "2026", textColor: "#fff", img: offerOlivineRelief },
+    { id: 3, label: "20% Off", title: "Unbeatable", bgTitle: "Sale", textColor: "#fff", img: offerMalachiteFusion },
+    { id: 4, label: "10% Off", title: "Unique Deals", textColor: "#fff", img: offerJasperRevive },
 ];
 
 const NEW_ARRIVALS = [
@@ -229,7 +292,7 @@ export default function Home() {
                 fontFamily: "'DM Sans', sans-serif",
                 color: "#1C1C1A",
                 background: "#FFFFFF",
-                minHeight: "100vh",
+                minHeight: "calc(100vh / var(--zoom, 1))",
             }}
         >
             <GlobalStyle />
@@ -353,8 +416,10 @@ function GlobalStyle() {
         pointer-events: none;
         z-index: 1;
       }
-      .ctw-mission-circle:hover::after { opacity: 1; }
-      .ctw-mission-circle:hover img { transform: rotate(25deg) scale(calc(var(--jar-scale, 1) * 1.03)); }
+      .ctw-mission-circle:hover::after,
+      .ctw-mission-circle.is-active::after { opacity: 1; }
+      .ctw-mission-circle:hover img,
+      .ctw-mission-circle.is-active img { transform: rotate(25deg) scale(calc(var(--jar-scale, 1) * 1.03)); }
 
       .ctw-buy-now {
         position: absolute;
@@ -363,6 +428,7 @@ function GlobalStyle() {
         z-index: 2;
         transform: translate(-50%, -50%) scale(.85);
         opacity: 0;
+        pointer-events: none; /* can't be tapped while hidden */
         background: #fff;
         color: #1C1C1A;
         border: none;
@@ -380,14 +446,14 @@ function GlobalStyle() {
       }
       .ctw-buy-now:hover { background: #2D2E2F; color: #fff; }
       .ctw-mission-circle:hover .ctw-buy-now,
+      .ctw-mission-circle.is-active .ctw-buy-now,
       .ctw-buy-now:focus-visible {
         opacity: 1;
+        pointer-events: auto;
         transform: translate(-50%, -50%) scale(1);
       }
-      /* Touch screens have no hover, so keep the button visible there */
-      @media (hover: none) {
-        .ctw-buy-now { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-      }
+      /* Touch screens have no hover: the first tap on a jar plays the same effect
+         (.is-active, set in MissionStrip), and tapping "Buy Now" opens the product */
       @media (prefers-reduced-motion: reduce) {
         .ctw-mission-circle img, .ctw-mission-circle:hover img { transition: none; transform: scale(var(--jar-scale, 1)); }
       }
@@ -397,15 +463,25 @@ function GlobalStyle() {
 
 /* --------------------------------- Hero --------------------------------- */
 
+// Short line shown under a hero mini product card, keyed by product name (lowercase)
+const HERO_TAGLINES = {
+    "amber glow": "1122 MGO Manuka Honey + Lavender Tallow",
+    "amethyst relief": "Lavender Infused Whipped Tallow",
+};
+// Taglines whose lines are stretched to the same width, flush on both sides
+const HERO_TAGLINES_JUSTIFIED = new Set([]);
+
 const HERO_TEXT_DEFAULT = {
     heading: "A New Generation Of\nNatural Tallow Skincare",
-    subtitle: "Handcrafted wellness using Moringa, Butterfly Pea, and Zechstein Magnesium.",
+    subtitle: "Discover the nourishing power of grass-fed tallow, infused with nature’s finest botanicals, oils, and minerals to hydrate, restore, and support healthy-looking skin.",
 };
 
 function Hero({ navigate, home }) {
     const { addToCart, showToast } = useShop();
+    const [heroVideoOpen, setHeroVideoOpen] = useState(false);
 
-    const heroBannerUrl = home.data?.hero_banner ? mediaUrl(home.data.hero_banner) : IMAGES.heroPortrait;
+    // latest hero portrait (woman with the Bare 2 oz jar); it replaces the banner uploaded in Admin → Home
+    const heroBannerUrl = IMAGES.heroPortrait;
     const { heading: heroHeading, subtitle: heroSubtitle } = home.data?.hero_text || HERO_TEXT_DEFAULT;
 
     // New launch products picked in Admin → Home → New Launches.
@@ -413,6 +489,10 @@ function Hero({ navigate, home }) {
     const launches = home.data
         ? home.data.new_launches.map((row) => {
               const p = fromServerProduct(row);
+              // the latest 4 oz / 2 oz jar photos (BEST_SELLER_IMAGES + p.cardImage2oz) win over
+              // a card photo set for the pick in the admin panel
+              const latest = BEST_SELLER_IMAGES[p.name?.trim().toLowerCase()];
+              if (latest) return { ...p, cardImage: latest };
               return row.home_image ? { ...p, cardImage: mediaUrl(row.home_image) } : p;
           })
         : null;
@@ -424,22 +504,33 @@ function Hero({ navigate, home }) {
                 ? DEFAULT_HERO_PRODUCTS
                 : []
             : launches.length
-            ? launches.map((p) => ({
-                  id: p.id,
-                  name: p.name,
-                  img: p.cardImage,
-                  price: p.price,
-                  was: p.compareAtPrice,
-                  sizes: p.size ? [{ value: p.size, label: p.size }] : [],
-                  inStock: p.inStock,
-                  product: p,
-              }))
+            ? launches.map((p) => {
+                  // The product's own size (4 oz by default) shows its card photo; a 2 oz photo
+                  // uploaded in Admin → Products adds a 2 oz option that shows that photo.
+                  const base = p.size || "4 oz";
+                  const sizes = [{ value: sizeKey(base), label: base, img: p.cardImage }];
+                  if (p.cardImage2oz && sizeKey(base) !== "2oz") {
+                      sizes.push({ value: "2oz", label: "2 oz", img: p.cardImage2oz });
+                  }
+                  return {
+                      id: p.id,
+                      name: p.name,
+                      img: p.cardImage,
+                      price: p.price,
+                      was: p.compareAtPrice,
+                      sizes,
+                      inStock: p.inStock,
+                      product: p,
+                  };
+              })
             : DEFAULT_HERO_PRODUCTS;
 
     // Selected size for each hero mini product (product id -> size); first size by default
     const [heroSizes, setHeroSizes] = useState({});
     const sizeOf = (p) => heroSizes[p.id] ?? p.sizes[0]?.value ?? "";
     const sizeLabel = (p, value) => p.sizes.find((s) => s.value === value)?.label || HERO_SIZE_LABEL[value] || value;
+    // Photo for the selected size (the 2 oz photo when 2 oz is picked), else the card photo
+    const imgOf = (p) => p.sizes.find((s) => s.value === sizeOf(p))?.img || p.img;
 
     return (
         <section
@@ -515,10 +606,10 @@ function Hero({ navigate, home }) {
                 <div className="ctw-fade-in ctw-hero-copy">
                     <h1
                         style={{
-                            fontSize: "clamp(2.6rem, 4vw, 4.2rem)",
+                            fontSize: "clamp(2.6rem, calc(4vw / var(--zoom, 1)), 4.2rem)",
                             lineHeight: 1.05,          // was 1.15 — pulls the two lines closer
                             fontWeight: 400,
-                            margin: "0px 0px 35px",
+                            margin: "0px 0px 20px",
                             color: "#2D2E2F",
                             fontFamily: "Marcellus, sans-serif",
                         }}
@@ -530,54 +621,71 @@ function Hero({ navigate, home }) {
                             </React.Fragment>
                         ))}
                     </h1>
-                    {/* Moringa leaf — below heading, right of paragraph */}
-                    <img
-                        src={moringaLeaf}
-                        alt=""
-                        aria-hidden="true"
-                        className="hide-below-md"
-                        style={{
-                            position: "absolute",
-                            // top: 340,
-                            left: "72%",
-                            width: 130,
-                            pointerEvents: "none",
-                        }}
-                    />
-                    <p
-                        className="ctw-hero-text"
-                        style={{
-                            color: "#2D2E2F",
-                            fontFamily: "Marcellus, sans-serif",
-                        }}
-                    >
-                        {heroSubtitle}
-                    </p>
+                    {/* Paragraph with the moringa leaf beside it, on the right */}
+                    <div className="ctw-hero-text-row">
+                        <p
+                            className="ctw-hero-text"
+                            style={{
+                                color: "#2D2E2F",
+                                fontFamily: "Marcellus, sans-serif",
+                            }}
+                        >
+                            {heroSubtitle}
+                        </p>
+                        <img
+                            src={moringaLeaf}
+                            alt=""
+                            aria-hidden="true"
+                            className="ctw-hero-leaf hide-below-md"
+                        />
+                    </div>
 
-                    <button
-                        className="ctw-hero-cta"
-                        style={{
-                            display: "inline-block",
-                            background: "#2D2E2F",
-                            color: "#FFFFFF",
-                            padding: "15px 30px",
-                            border: "none",
-                            borderRadius: 0,
-                            fontSize: 16,
-                            fontFamily: "Lufga, sans-serif",
-                            letterSpacing: "0.06em",
-                            textTransform: "uppercase",
-                            cursor: "pointer",
-                        }}
-                        onClick={() => navigate("/shop")}
-                    >
-                        Shop Now
-                    </button>
+                    {/* Shop Now + Play Now (opens the Home Page video in a YouTube-style player) */}
+                    <div className="ctw-hero-actions">
+                        <button
+                            className="ctw-hero-cta"
+                            style={{
+                                display: "inline-block",
+                                background: "#2D2E2F",
+                                color: "#FFFFFF",
+                                padding: "15px 30px",
+                                border: "none",
+                                borderRadius: 0,
+                                fontSize: 16,
+                                fontFamily: "Lufga, sans-serif",
+                                letterSpacing: "0.06em",
+                                textTransform: "uppercase",
+                                cursor: "pointer",
+                            }}
+                            onClick={() => navigate("/shop-list")}
+                        >
+                            Shop Now
+                        </button>
+                        <button type="button" className="ctw-hero-play" onClick={() => setHeroVideoOpen(true)}>
+                            <span className="ctw-hero-play__icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="16" height="16">
+                                    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" />
+                                </svg>
+                            </span>
+                            Play Now
+                        </button>
+                    </div>
+                    <VideoModal
+                        open={heroVideoOpen}
+                        onClose={() => setHeroVideoOpen(false)}
+                        large
+                        title="Chantallow – Natural Tallow Skincare, Hair & Pet Care"
+                        description="Discover the nourishing power of grass-fed beef tallow, infused with nature’s finest botanicals, oils and minerals to hydrate, restore and support healthy-looking skin."
+                    />
 
                     {/* Mini product cards (new launches) — "+" adds that product to the cart */}
                     <div className="ctw-hero-minis" style={{ minHeight: 110 }}>
-                        {heroProducts.map((p) => (
-                            <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 16, flexShrink: 0 }}>
+                        {heroProducts.map((p) => {
+                            const tagline = HERO_TAGLINES[p.name?.trim().toLowerCase()];
+                            const taglineJustified = HERO_TAGLINES_JUSTIFIED.has(p.name?.trim().toLowerCase());
+                            return (
+                            <div key={p.id} className="ctw-hero-mini">
+                            <div style={{ display: "flex", alignItems: "center", gap: 16, flexShrink: 0 }}>
                                 <div style={{ position: "relative", width: 110, height: 110, flexShrink: 0 }}>
                                     {/* Any uploaded photo is fitted whole inside the ring and clipped
                                         to a white circle, so photos with their own background or odd
@@ -595,16 +703,26 @@ function Hero({ navigate, home }) {
                                             justifyContent: "center",
                                         }}
                                     >
-                                        <img
-                                            src={p.img}
-                                            alt={p.name}
-                                            style={{
-                                                width: "72%",
-                                                height: "72%",
-                                                objectFit: "contain",
-                                                display: "block",
-                                            }}
-                                        />
+                                        {(() => {
+                                            // the latest 4 oz and 2 oz photos are cut out on white, so both
+                                            // sit inside the circle (no cropping)
+                                            const fill = false;
+                                            return (
+                                                <img
+                                                    src={imgOf(p)}
+                                                    alt={`${p.name}${sizeOf(p) ? ` ${sizeLabel(p, sizeOf(p))}` : ""}`}
+                                                    style={{
+                                                        width: fill ? "100%" : "72%",
+                                                        height: fill ? "100%" : "72%",
+                                                        objectFit: fill ? "cover" : "contain",
+                                                        objectPosition: "center",
+                                                        display: "block",
+                                                        // 4 oz jar shown bigger, 2 oz jar clearly smaller
+                                                        transform: sizeOf(p) === "2oz" ? "scale(0.85)" : "scale(1.2)",
+                                                    }}
+                                                />
+                                            );
+                                        })()}
                                     </div>
                                     <button
                                         aria-label={p.inStock ? `Add ${p.name}${sizeOf(p) ? ` (${sizeLabel(p, sizeOf(p))})` : ""} to cart` : `${p.name} is sold out`}
@@ -649,7 +767,7 @@ function Hero({ navigate, home }) {
                                         {p.name}
                                     </div>
                                     <div style={{ fontSize: 17, fontFamily: "Marcellus, sans-serif" }}>
-                                        <span style={{ color: "#41705B" }}>{p.price != null ? formatPrice(p.price) : "$00"}</span>
+                                        <span style={{ color: "#41705B" }}>{p.price != null ? formatPrice(priceForSize({ name: p.name, price: p.price }, sizeOf(p)).price) : "$00"}</span>
                                         {p.was != null && <del style={{ color: "#B4B4A8", marginLeft: 6 }}>{formatPrice(p.was)}</del>}
                                         {!p.inStock && <span style={{ color: "#B5483A", marginLeft: 10, fontSize: 14 }}>Sold out</span>}
                                     </div>
@@ -691,7 +809,16 @@ function Hero({ navigate, home }) {
                                     )}
                                 </div>
                             </div>
-                        ))}
+                            {tagline && (taglineJustified ? (
+                                <p className="ctw-hero-mini-tagline">
+                                    <span className="ctw-hero-mini-tagline-justified">{tagline}</span>
+                                </p>
+                            ) : (
+                                <p className="ctw-hero-mini-tagline">{tagline}</p>
+                            ))}
+                            </div>
+                            );
+                        })}
                     </div>
                 </div>
 
@@ -707,8 +834,7 @@ function Hero({ navigate, home }) {
                             overflow: "hidden",
                             border: "15px solid #fff",
                             boxShadow: "0 40px 90px rgba(65,112,91,0.20)",
-                            background: "#DCE6D3",
-                        }}
+                            background: "#DCE6D3",                        }}
                     >
                         <img
                             src={heroBannerUrl}
@@ -789,14 +915,88 @@ function Hero({ navigate, home }) {
 
 /* ----------------------------- Mission Strip ----------------------------- */
 
+// Tagline + key ingredients shown under each jar in the "We Bridge The Gap" grid,
+// keyed by product name (lowercase). Add an entry here for each product.
+const MISSION_DETAILS = {
+    "amber glow": {
+        justifyLastLine: true, // last lines are long enough to stretch flush both sides without big gaps
+        tagline: "Honey-Infused Nourishment. Lasting Hydration. Naturally Radiant Skin.",
+        ingredients: "1122 MGO Manuka Honey • Royal Jelly • Bee Pollen • Lavender • Jojoba Oil • Grass-Fed Tallow",
+    },
+    "amethyst relief": {
+        tagline: "Soothes, Deeply Hydrates & Restores Skin Softness and Comfort.",
+        ingredients: "Organic Lavender • Grass-Fed Tallow • Vitamins A, D, E & K",
+    },
+    "jasper revive": {
+        tagline: "Revitalizes, Smooths & Nourishes for Softer, Healthier-Looking Skin.",
+        ingredients: "Colombian Coffee • Grass-Fed Tallow • Vitamins A, D, E & K",
+        // Longer description, shown only in the "similar products" cards (below Key Ingredients)
+        about: "Colombian Coffee is rich in antioxidants that help protect skin from environmental stressors and promote a refreshed complexion. Its beneficial plant compounds support smoother-looking skin texture and tone. Vitamin-rich grass-fed tallow deeply moisturizes, softens rough areas, and helps maintain skin elasticity.",
+    },
+    "malachite fusion": {
+        tagline: "Nourishes, Hydrates & Enhances Skin Vitality.",
+        ingredients: "Moringa • Butterfly Pea • Rosemary • Grass-Fed Tallow",
+    },
+    "olivine relief": {
+        tagline: "Soothes Tired Muscles, Eases Tension & Restores Comfort.",
+        ingredients: "Zechstein Magnesium • Arnica Montana • Willow Bark • Lavender • Frankincense • Myrrh • Tallow",
+    },
+    "obsidian infusion": {
+        tagline: "Deeply Hydrates & Restores Soft, Smooth, Radiant-Looking Skin.",
+        ingredients: "Organic Cacao • Hazelnut • Coffee • Grass-Fed Tallow • Vitamins A, D, E & K",
+        // Longer description, shown only in the "similar products" cards (below Key Ingredients)
+        about: "Organic Cacao provides antioxidants and minerals that support smoother, radiant, youthful-looking skin. Hazelnut Coffee adds antioxidant benefits while delivering a warm, comforting aroma. Grass-fed tallow nourishes with essential fatty acids and vitamins to maintain deep hydration, softness, and skin elasticity.",
+    },
+    "taluma hair care": {
+        tagline: "Deeply Nourishes & Conditions for Shinier, Healthier-Looking Hair.",
+        ingredients: "Raw Honduran Batana Oil • Rosemary • Argan Oil • Castor Oil • Black Seed Oil • Grass-Fed Tallow",
+    },
+    "bare whipped tallow": {
+        tagline: "Deeply Hydrates, Restores & Softens for Supple, Healthy-Looking Skin.",
+        ingredients: "Grass-Fed Tallow",
+    },
+};
+
+// Non-breaking spaces so a "•" never starts a line and "Vitamins A, D, E & K" never splits
+function formatIngredients(text) {
+    return text
+        .replace(/ • /g, " • ")
+        .replace(/ & /g, " & ")
+        .replace(/\b([A-Z]), (?=[A-Z]\b)/g, "$1, ");
+}
+
+// Fixed slots in the "We Bridge The Gap" grid (0-based); "last" = final card.
+// Products not listed keep their original order in the remaining slots.
+const MISSION_ORDER = {
+    "amethyst relief": 0,
+    "bare whipped tallow": 3,
+    "amber glow": "last",
+};
+function orderMissionItems(list) {
+    const key = (p) => p.name?.trim().toLowerCase();
+    const pinned = list.filter((p) => key(p) in MISSION_ORDER);
+    const rest = list.filter((p) => !(key(p) in MISSION_ORDER));
+    const out = [...rest];
+    // Insert numeric slots in ascending order so earlier inserts don't shift later ones
+    pinned
+        .filter((p) => MISSION_ORDER[key(p)] !== "last")
+        .sort((a, b) => MISSION_ORDER[key(a)] - MISSION_ORDER[key(b)])
+        .forEach((p) => out.splice(Math.min(MISSION_ORDER[key(p)], out.length), 0, p));
+    pinned.filter((p) => MISSION_ORDER[key(p)] === "last").forEach((p) => out.push(p));
+    return out;
+}
+
 function MissionStrip({ home }) {
     const navigate = useNavigate();
+    // Touch screens: which jar is showing its "Buy Now" effect (first tap shows it)
+    const [activeJar, setActiveJar] = useState(null);
+    const isTouch = () => typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
 
     // Admin's picks (Admin → Home → We Bridge The Gap); undefined until loaded.
     const picks = home.data?.bridge;
     const waiting = picks === undefined && (home.status === "loading" || home.status === "stale");
     const items = picks?.length
-        ? picks.map((row) => {
+        ? orderMissionItems(picks.map((row) => {
               const p = fromServerProduct(row);
               // the product's own detail page, e.g. /product/malachite-fusion
               const nameSlug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -807,10 +1007,10 @@ function MissionStrip({ home }) {
                   accent: row.home_color || "#2D2E2F",
                   img: row.home_image ? mediaUrl(row.home_image) : p.cardImage,
               };
-          })
+          }))
         : waiting
         ? Array.from({ length: 8 }, (_, i) => ({ id: `placeholder-${i}`, placeholder: true }))
-        : PRODUCTS;
+        : orderMissionItems(PRODUCTS);
 
     return (
         <section className="ctw-mission" style={{ background: "#EDF8F3", position: "relative", overflow: "hidden" }}>
@@ -830,14 +1030,13 @@ function MissionStrip({ home }) {
                         color: "#2D2E2F",
                         fontWeight: 400,
                         textAlign: "left",
-                        maxWidth: 1000,
-                        margin: "0 auto 60px",
+                        marginTop: 0,
+                        marginBottom: 60, // left margin is in Home.css (lines up with the circles)
                         lineHeight: 1.35,
                     }}
                 >
-                    We Bridge The Gap Between Ancient Wisdom And Modern Skincare.
-                    <br />
-                    Our Mission Is To Provide Nutrient-Dense, Chemical-Free Solutions
+                    {/* No forced break: fills the first line, the rest wraps onto the second */}
+                    We Bridge The Gap Between Ancient Wisdom And Modern Skincare. Our Mission Is To Provide Nutrient-Dense, Chemical-Free Solutions
                 </h2>
 
                 <div className="ctw-mission-grid">
@@ -862,7 +1061,14 @@ function MissionStrip({ home }) {
                                 style={{ textDecoration: "none", textAlign: "center" }}
                             >
                                 <div
-                                    className="ctw-card-hover ctw-mission-circle"
+                                    className={`ctw-card-hover ctw-mission-circle${activeJar === p.id ? " is-active" : ""}`}
+                                    onClick={(e) => {
+                                        // phones/tablets: first tap plays the hover effect instead of opening the page
+                                        if (isTouch() && activeJar !== p.id) {
+                                            e.preventDefault();
+                                            setActiveJar(p.id);
+                                        }
+                                    }}
                                     style={{
                                         position: "relative",
                                         width: "100%",
@@ -870,6 +1076,7 @@ function MissionStrip({ home }) {
                                         borderRadius: "50%",
                                         background: "#EDF8F3",
                                         marginBottom: 12,
+                                        marginLeft: "-6%", // nudge the circle a little left of the text column
                                         border: "1px solid #E6E0CC",
                                         overflow: "hidden",
                                         display: "flex",
@@ -878,7 +1085,7 @@ function MissionStrip({ home }) {
                                     }}
                                 >
                                     <img
-                                        src={p.img}
+                                        src={MISSION_JAR_IMAGES[p.name?.trim().toLowerCase()] || p.img}
                                         alt={`Chantallow ${p.name} tallow skincare jar`}
                                         style={{
                                             width: "100%",
@@ -909,10 +1116,26 @@ function MissionStrip({ home }) {
                                         color: p.accent,
                                         margin: 0,
                                         fontFamily: "Marcellus",
+                                        textAlign: "left", // line up with the tagline below
                                     }}
                                 >
                                     {p.name}
                                 </h3>
+                                {(() => {
+                                    const details = MISSION_DETAILS[p.name?.trim().toLowerCase()];
+                                    if (!details) return null;
+                                    return (
+                                        <div className={`ctw-mission-details${details.justifyLastLine ? " ctw-mission-details--flush" : ""}`}>
+                                            <p className="ctw-mission-tagline">{details.tagline}</p>
+                                            <p className="ctw-mission-label" style={{ color: p.accent }}>{details.label || "Key Ingredients"}</p>
+                                            <p className="ctw-mission-ingredients">
+                                                {/* Non-breaking spaces keep each "•" on the end of a line (never
+                                                    starting one) and stop "& K" splitting from the line above */}
+                                                {formatIngredients(details.ingredients)}
+                                            </p>
+                                        </div>
+                                    );
+                                })()}
                             </Link>
                         )
                     )}
@@ -992,6 +1215,7 @@ function TallowCollection({ onQuickView }) {
                     pointerEvents: "none",
                     zIndex: 1,
                     animation: "ctwFloat 5s ease-in-out infinite",
+                    mixBlendMode: "multiply",
                 }}
             />
             <img
@@ -1008,10 +1232,12 @@ function TallowCollection({ onQuickView }) {
                     zIndex: 1,
                     animation: "ctwFloat 6s ease-in-out infinite",
                     animationDelay: "1s",
+                    mixBlendMode: "multiply",
                 }}
             />
 
-            <div style={{ position: "relative", zIndex: 1, maxWidth: 1000, margin: "0 auto", textAlign: "center" }}>
+            {/* Same width as the "We Bridge The Gap" grid so the outer cards line up with its circles (see Home.css) */}
+            <div className="ctw-duos-inner" style={{ position: "relative", zIndex: 1, maxWidth: 1200, margin: "0 auto", textAlign: "center" }}>
                 <h2
                     className="ctw-duos-title"
                     style={{
@@ -1070,7 +1296,8 @@ function useParallaxOffset(speed = 0.15) {
                 const rect = ref.current.getBoundingClientRect();
                 const viewportCenter = window.innerHeight / 2;
                 const distanceFromCenter = rect.top + rect.height / 2 - viewportCenter;
-                setOffset(distanceFromCenter * speed);
+                // screen px -> CSS px when the page is zoomed on large screens
+                setOffset((distanceFromCenter * speed) / getPageZoom());
             }
             ticking = false;
         };
@@ -1098,73 +1325,66 @@ function useParallaxOffset(speed = 0.15) {
 
 function CompleteCareBanner() {
     const [bgRef, bgOffset] = useParallaxOffset(0.18);
-    const [videoOpen, setVideoOpen] = useState(false);
 
     return (
-        <section
-            style={{
-                position: "relative",
-                overflow: "hidden",
-                background: "#E9DCC9",
-            }}
-        >
-            <div
-                ref={bgRef}
-                aria-hidden="true"
+        <>
+            {/* Desktop: full-width parallax background, badge in the middle */}
+            <section
+                className="hide-below-md"
                 style={{
-                    position: "absolute",
-                    inset: "-14% 0",
-                    backgroundImage: `url(${completeCareBg})`,
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
-                    transform: `translateY(${bgOffset}px)`,
-                    willChange: "transform",
+                    position: "relative",
+                    overflow: "hidden",
+                    background: "#E9DCC9",
                 }}
-            />
-            <div
-                style={{
-                    position: "absolute",
-                    inset: 0,
-                    background:
-                        "linear-gradient(90deg, rgba(233,220,201,0) 0%, rgba(233,220,201,0.25) 55%, rgba(233,220,201,0.55) 100%)",
-                }}
-            />
-
-            <div className="ctw-care-grid">
-                <div className="ctw-care-badge-col">
-                    <ExploreCollectionBadge onPlay={() => setVideoOpen(true)} />
+            >
+                <div
+                    ref={bgRef}
+                    aria-hidden="true"
+                    style={{
+                        position: "absolute",
+                        inset: "-14% 0",
+                        backgroundImage: `url(${completeCareBg})`,
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                        transform: `translateY(${bgOffset}px)`,
+                        willChange: "transform",
+                    }}
+                />
+                {/* the washed-out beige overlay and the rotating "Explore More Collection"
+                    badge were removed, so the picture and its text show clearly */}
+                <div className="ctw-care-grid">
+                    <div className="ctw-care-badge-col" />
+                    <div className="ctw-care-copy" />
                 </div>
+            </section>
 
-                <div className="ctw-care-copy">
-                    <div
-                        className="show-below-md"
-                        style={{
-                            justifyContent: "center",
-                            marginTop: 36,
-                        }}
-                    >
-                        <ExploreCollectionBadge size={140} onPlay={() => setVideoOpen(true)} />
-                    </div>
+            {/* Tablet / phone: the whole picture (its heading and text are part of the
+                image, so cropping it cut them off), with a small badge over it */}
+            <section className="show-below-md ctw-care-mobile">
+                <div className="ctw-care-mobile-pic">
+                    {/* phone version: same picture with the plain beige side bands trimmed */}
+                    <img src={completeCareBgMobile} alt="Chantallow — complete care from head to toe" />
                 </div>
-            </div>
-
-            <VideoModal open={videoOpen} onClose={() => setVideoOpen(false)} />
-        </section>
+            </section>
+        </>
     );
 }
 
-function ExploreCollectionBadge({ size = 150, onPlay }) {
+// fluid: fills its parent box (any size) instead of a fixed pixel size, scaling with the banner
+function ExploreCollectionBadge({ size = 150, onPlay, fluid = false }) {
     const r = size / 2;
-    const textRadius = r - 24;
-    const id = "explore-collection-path";
+    // text ring scales with the badge (24px inset at the 150px desktop size)
+    const textRadius = r - 24 * (size / 150);
+    // one id per size: the desktop and phone badges are both on the page
+    const id = `explore-collection-path-${size}`;
 
     return (
         <div
             className="ctw-explore-badge"
             style={{
                 position: "relative",
-                width: size,
-                height: size,
+                width: fluid ? "100%" : size,
+                height: fluid ? "100%" : size,
                 left: "20%",
 
             }}
@@ -1182,8 +1402,8 @@ function ExploreCollectionBadge({ size = 150, onPlay }) {
                 }}
             />
             <svg
-                width={size}
-                height={size}
+                width={fluid ? "100%" : size}
+                height={fluid ? "100%" : size}
                 viewBox={`0 0 ${size} ${size}`}
                 style={{
                     position: "absolute",
@@ -1219,8 +1439,8 @@ function ExploreCollectionBadge({ size = 150, onPlay }) {
                     top: "50%",
                     left: "50%",
                     transform: "translate(-50%,-50%)",
-                    width: size * 0.34,
-                    height: size * 0.34,
+                    width: fluid ? "34%" : size * 0.34,
+                    height: fluid ? "34%" : size * 0.34,
                     borderRadius: "50%",
                     background: "#3A2C22",
                     border: "none",
@@ -1231,7 +1451,7 @@ function ExploreCollectionBadge({ size = 150, onPlay }) {
                     cursor: "pointer",
                 }}
             >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <svg width={fluid ? "32%" : 16} height={fluid ? "32%" : 16} viewBox="0 0 16 16" fill="none">
                     <path d="M4 2.5v11l9-5.5-9-5.5z" fill="currentColor" />
                 </svg>
             </button>
@@ -1251,69 +1471,6 @@ function ExploreCollectionBadge({ size = 150, onPlay }) {
         img[style*="ctwFloat"] { animation: none !important; }
       }
       `}</style>
-        </div>
-    );
-}
-function VideoModal({ open, onClose }) {
-    React.useEffect(() => {
-        if (!open) return;
-        const onKey = (e) => e.key === "Escape" && onClose();
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, [open, onClose]);
-
-    if (!open) return null;
-
-    return (
-        <div
-            onClick={onClose}
-            style={{
-                position: "fixed",
-                inset: 0,
-                background: "rgba(0,0,0,0.8)",
-                zIndex: 120,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: 24,
-            }}
-        >
-            <div
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                    position: "relative",
-                    width: "100%",
-                    maxWidth: 900,
-                    aspectRatio: "16 / 9",
-                    background: "#000",
-                    borderRadius: 12,
-                    overflow: "hidden",
-                }}
-            >
-                <button
-                    onClick={onClose}
-                    aria-label="Close video"
-                    style={{
-                        position: "absolute",
-                        top: -44,
-                        right: 0,
-                        background: "none",
-                        border: "none",
-                        color: "#fff",
-                        cursor: "pointer",
-                        padding: 4,
-                    }}
-                >
-                    <X size={26} />
-                </button>
-                <iframe
-                    src="https://www.youtube.com/embed/GNRj16pfsFY?autoplay=1"
-                    title="Chantallow collection video"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    style={{ width: "100%", height: "100%", border: "none", display: "block" }}
-                />
-            </div>
         </div>
     );
 }
@@ -1435,7 +1592,7 @@ function RotatingLinkBadge({ label = "ALL PRODUCTS", href = "#shop", size = 190 
 //                     <span
 //                         key={i}
 //                         style={{
-//                             fontSize: "clamp(20px, 2.2vw, 30px)",
+//                             fontSize: "clamp(20px, calc(2.2vw / var(--zoom, 1)), 30px)",
 //                             fontWeight: 400,
 //                             letterSpacing: "0.04em",
 //                             textTransform: "uppercase",
@@ -1472,8 +1629,13 @@ function MoreCollections({ home }) {
     // Admin's picks; undefined until loaded (an older saved copy may not have them yet).
     const picks = home.data?.best_sellers;
     const waiting = picks === undefined && (home.status === "loading" || home.status === "stale");
+    // Malachite Fusion always shows in the last slot; the others keep their order
+    const malachiteLast = (list) => {
+        const isMal = (c) => c.name?.trim().toLowerCase() === "malachite fusion";
+        return [...list.filter((c) => !isMal(c)), ...list.filter(isMal)];
+    };
     const items = picks?.length
-        ? picks.map((row) => {
+        ? malachiteLast(picks.map((row) => {
               const p = fromServerProduct(row);
               // Products that also exist in the built-in catalogue keep their detail page.
               const builtIn = CATALOGUE.find((x) => x.name.toLowerCase() === p.name.toLowerCase());
@@ -1484,10 +1646,10 @@ function MoreCollections({ home }) {
                   img: row.home_image ? mediaUrl(row.home_image) : p.cardImage,
                   path: builtIn ? `/product/${builtIn.slug}` : "/shop-list",
               };
-          })
+          }))
         : waiting
         ? Array.from({ length: 4 }, (_, i) => ({ id: `placeholder-${i}`, placeholder: true }))
-        : MORE_COLLECTIONS.map((c) => ({ ...c, path: `/product/${c.slug}` }));
+        : malachiteLast(MORE_COLLECTIONS.map((c) => ({ ...c, path: `/product/${c.slug}` })));
 
     return (
         <section className="ctw-best" style={{ background: "#fff", overflow: "hidden" }}>
@@ -1513,7 +1675,7 @@ function MoreCollections({ home }) {
                     >
                         <h2
                             style={{
-                                fontSize: "clamp(36px, 4vw, 75px)",
+                                fontSize: "clamp(36px, calc(4vw / var(--zoom, 1)), 75px)",
                                 fontFamily: "Marcellus, sans-serif",
                                 color: "#2D2E2F",
                                 fontWeight: 400,
@@ -1557,14 +1719,17 @@ function MoreCollections({ home }) {
                                     style={{ textDecoration: "none", display: "block" }}
                                 >
                                     <div
+                                        className="ctw-best-photo"
                                         style={{
+                                            width: "100%", // keep the photo its normal size so the margin only shifts it
                                             aspectRatio: "1 / 1",
                                             overflow: "hidden",
                                             marginBottom: 14,
+                                            marginLeft: "-13%", // nudge the jar photo left of the text column
                                         }}
                                     >
                                         <img
-                                            src={c.img}
+                                            src={BEST_SELLER_IMAGES[c.name?.trim().toLowerCase()] || c.img}
                                             alt={`Chantallow ${c.name} tallow skincare jar`}
                                             style={{
                                                 width: "100%",
@@ -1581,16 +1746,33 @@ function MoreCollections({ home }) {
                                         />
                                     </div>
                                     <div
+                                        className="ctw-best-name"
                                         style={{
-                                            textAlign: "center",
-                                            fontFamily: "Lufga, sans-serif",
-                                            fontSize: 17,
-                                            fontWeight: 500,
-                                            color: "#1C1C1A",
+                                            textAlign: "left",
+                                            fontFamily: "Marcellus, sans-serif",
+                                            // one line for every name (e.g. "Bare Whipped Tallow") so the
+                                            // taglines and KEY INGREDIENTS headings line up across the row
+                                            fontSize: "clamp(16px, calc(1.4vw / var(--zoom, 1)), 22px)",
+                                            whiteSpace: "nowrap",
+                                            fontWeight: 700,
+                                            color: "#000",
+                                            // Marcellus has no bold weight, so thicken it with a hairline stroke
+                                            WebkitTextStroke: "0.6px currentColor",
                                         }}
                                     >
                                         {c.name}
                                     </div>
+                                    {/* Same tagline + key ingredients as the "We Bridge The Gap" grid */}
+                                    {(() => {
+                                        const key = c.name?.trim().toLowerCase();
+                                        const details = MISSION_DETAILS[key];
+                                        if (!details) return null;
+                                        return (
+                                            <div className="ctw-mission-details ctw-best-details">
+                                                <p className="ctw-mission-tagline">{details.tagline}</p>
+                                            </div>
+                                        );
+                                    })()}
                                 </Link>
                             )
                         )}
@@ -1663,7 +1845,7 @@ function MoreCollections({ home }) {
 //                     >
 //                         <h2
 //                             style={{
-//                                 fontSize: "clamp(36px, 4vw, 75px)",
+//                                 fontSize: "clamp(36px, calc(4vw / var(--zoom, 1)), 75px)",
 //                                 fontFamily: "Marcellus, sans-serif",
 //                                 color: "#2D2E2F",
 //                                 fontWeight: 400,
@@ -1866,7 +2048,7 @@ function SimilarProfilesSection({ home }) {
                     >
                         <div style={{ textAlign: "left", maxWidth: 760 }}>
                             <h2 style={{
-                                fontSize: "clamp(32px, 3.4vw, 52px)",
+                                fontSize: "clamp(32px, calc(3.4vw / var(--zoom, 1)), 52px)",
                                 lineHeight: 1.15,
                                 color: "#2D2E2F",
                                 fontFamily: "Marcellus, sans-serif",
@@ -1903,13 +2085,13 @@ function SimilarProfilesSection({ home }) {
                                 </div>
                             ) : (
                                 <SimilarCardLink key={p.id} path={p.path}>
-                                    {/* Image box: cream background, full jar visible */}
+                                    {/* Image box: white background (matches the jar photos), full jar visible */}
                                     <div
                                         className="ctw-card-hover"
                                         style={{
                                             width: "100%",
                                             aspectRatio: "443 / 478",
-                                            background: "#FFFDF0",
+                                            background: "#FFFFFF",
                                             marginBottom: 22,
                                             overflow: "hidden",
                                             display: "flex",
@@ -1919,7 +2101,8 @@ function SimilarProfilesSection({ home }) {
                                     >
                                         {p.img && (
                                             <img
-                                                src={p.img}
+                                                // latest cut-out jar photo for this product (same as Best Sellers / shop list)
+                                                src={BEST_SELLER_IMAGES[p.name?.trim().toLowerCase()] || p.img}
                                                 alt={`Chantallow ${p.name} tallow skincare jar`}
                                                 style={{
                                                     width: "100%",
@@ -1988,6 +2171,29 @@ function SimilarProfilesSection({ home }) {
                                             )}
                                         </div>
                                     </div>
+
+                                    {/* Same tagline + key ingredients as the "We Bridge The Gap" grid */}
+                                    {(() => {
+                                        const key = p.name?.trim().toLowerCase();
+                                        const details = MISSION_DETAILS[key];
+                                        if (!details) return null;
+                                        const accent = PRODUCTS.find((x) => x.name.toLowerCase() === key)?.accent || "#41705B";
+                                        return (
+                                            <div className="ctw-mission-details ctw-similar-details">
+                                                <p className="ctw-mission-tagline">{details.tagline}</p>
+                                                <p className="ctw-mission-label" style={{ color: accent }}>{details.label || "Key Ingredients"}</p>
+                                                <p className="ctw-mission-ingredients">{formatIngredients(details.ingredients)}</p>
+                                                {/* Zero-height wrapper (like the Taluma Buy Now): the text hangs below
+                                                    the card without making the cards column taller, so the Taluma
+                                                    block beside it keeps its position and alignment */}
+                                                {details.about && (
+                                                    <div className="ctw-similar-about-wrap">
+                                                        <p className="ctw-similar-about">{details.about}</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
                                 </SimilarCardLink>
                             )
                         )}
@@ -2007,6 +2213,80 @@ function SimilarProfilesSection({ home }) {
                             borderRadius: "50% 50% 0 0 / 40% 40% 0 0",  // arch: round top, flat bottom
                         }}
                     />
+                    {/* Taluma Hair Care details under the photo (same width as the photo) */}
+                    <div className="ctw-mission-details ctw-portrait-details">
+                        {/* Product name, styled like the card names beside it, with the same
+                            "Up To 10% Off" + price row above it. That row is absolutely placed just
+                            above the name, so it takes no space: the name and everything under it
+                            stay where they were, and the cards (centred on this column) don't move. */}
+                        <div style={{ position: "relative" }}>
+                            <div className="ctw-portrait-sale-row">
+                                <span
+                                    style={{
+                                        display: "block",
+                                        fontSize: 17,
+                                        fontFamily: "Lufga, sans-serif",
+                                        fontWeight: 500,
+                                        color: "#41705B",
+                                        marginBottom: 6,
+                                    }}
+                                >
+                                    Up To 10% Off
+                                </span>
+                                {(() => {
+                                    const taluma = CATALOGUE.find((x) => x.slug === "taluma-hair-care");
+                                    return (
+                                        <div className="ctw-portrait-sale-price">
+                                            <div className="ctw-similar-price" style={{ fontFamily: "Marcellus, sans-serif", color: "#1C1C1A" }}>
+                                                {formatPrice(taluma?.price ?? 0)}
+                                            </div>
+                                            {taluma?.oldPrice > 0 && (
+                                                <del style={{ fontSize: 20, fontFamily: "Marcellus, sans-serif", color: "#9A9A90" }}>
+                                                    {formatPrice(taluma.oldPrice)}
+                                                </del>
+                                            )}
+                                        </div>
+                                    );
+                                })()}
+                            </div>
+                            <h6
+                                className="ctw-similar-name"
+                                style={{ fontFamily: "Marcellus, sans-serif", fontWeight: 400, color: "#2D2E2F", margin: "0 0 10px" }}
+                            >
+                                Taluma Hair Care
+                            </h6>
+                        </div>
+                        <p className="ctw-mission-tagline">{MISSION_DETAILS["taluma hair care"].tagline}</p>
+                        <p className="ctw-mission-label" style={{ color: "#2D2E2F" }}>Key Ingredients</p>
+                        <p className="ctw-mission-ingredients">{formatIngredients(MISSION_DETAILS["taluma hair care"].ingredients)}</p>
+                        <p className="ctw-portrait-about">
+                            Raw Honduran Batana Oil, rich in Vitamin E and Omega fatty acids, helps nourish damaged hair,
+                            improve elasticity, and reduce breakage. Rosemary, Argan Oil, and Castor Oil support scalp
+                            health, smooth frizz, and enhance natural shine. Black Seed Oil and grass-fed tallow deeply
+                            condition the scalp, strengthen the appearance of hair, and support fuller, healthier-looking strands.
+                        </p>
+                        {/* Same look as the hero's "Shop Now" button. The zero-height wrapper keeps it
+                            from making this column taller, which would shift the cards on the left. */}
+                        <div className="ctw-portrait-buy">
+                        <Link
+                            to="/product/taluma-hair-care"
+                            style={{
+                                display: "inline-block",  // left-aligned with the text above
+                                marginTop: 24,
+                                background: "#2D2E2F",
+                                color: "#FFFFFF",
+                                padding: "15px 30px",
+                                fontSize: 16,
+                                fontFamily: "Lufga, sans-serif",
+                                letterSpacing: "0.06em",
+                                textTransform: "uppercase",
+                                textDecoration: "none",
+                            }}
+                        >
+                            Buy Now
+                        </Link>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -2020,15 +2300,15 @@ const TATTOO_TEXT_DEFAULT = {
     subtitle: "Discover Chantallow’s tallow-based tattoo care crèmes, crafted to deeply moisturize, soothe, and keep your tattooed skin looking vibrant.",
 };
 const TATTOO_CAPTION_DEFAULT = {
-    heading: "Moringa + Butterfly Pea Flowers",
-    subtitle: "Protect against environmental stress while promoting soft, healthy-looking, and revitalized skin.",
+    heading: "Naturally Nourished. Beautifully Inked.",
+    subtitle: "Give your tattooed skin the care it deserves. Chantallow’s grass-fed tallow blends with Moringa, Butterfly Pea Flower, and Colombian Coffee help moisturize, soften, and nourish skin, keeping your ink looking beautifully vibrant.",
 };
 
 function SavingSection({ home }) {
     // Admin's picks; undefined until loaded (an older saved copy may not have them yet).
     const picks = home.data?.tattoo;
     const waiting = picks === undefined && (home.status === "loading" || home.status === "stale");
-    const cards = picks?.length
+    const cards = (picks?.length
         ? picks.map((row) => {
               const p = fromServerProduct(row);
               // Products that also exist in the built-in catalogue keep their detail page.
@@ -2047,11 +2327,21 @@ function SavingSection({ home }) {
           })
         : waiting
         ? [{ id: "placeholder-1", placeholder: true }, { id: "placeholder-2", placeholder: true }]
-        : SAVING_LEFT;
+        : SAVING_LEFT
+    ).map((c) => {
+        const jar = SAVING_JAR_IMAGES[c.name?.trim().toLowerCase()];
+        return jar ? { ...c, img: jar } : c;
+    });
 
     const bannerUrl = home.data?.tattoo_banner ? mediaUrl(home.data.tattoo_banner) : savingBanner;
     const { heading, subtitle } = home.data?.tattoo_text || TATTOO_TEXT_DEFAULT;
-    const caption = home.data?.tattoo_caption || TATTOO_CAPTION_DEFAULT;
+    // A caption saved in Admin wins, except the old "Moringa + Butterfly Pea Flowers"
+    // one, which is retired in favour of the current default text.
+    const savedCaption = home.data?.tattoo_caption;
+    const caption =
+        savedCaption && savedCaption.heading?.trim() !== "Moringa + Butterfly Pea Flowers"
+            ? savedCaption
+            : TATTOO_CAPTION_DEFAULT;
 
     return (
         <section className="ctw-saving" style={{ background: "#EDF8F3", overflowX: "clip" }}>
@@ -2061,7 +2351,7 @@ function SavingSection({ home }) {
                     <div style={{ textAlign: "left", maxWidth: 640, margin: "0 0 40px" }}>
                         <h2
                             style={{
-                                fontSize: "clamp(32px, 3.4vw, 52px)",
+                                fontSize: "clamp(32px, calc(3.4vw / var(--zoom, 1)), 52px)",
                                 lineHeight: 1.15,
                                 fontFamily: "Marcellus, sans-serif",
                                 fontWeight: 400,
@@ -2114,14 +2404,16 @@ function SavingSection({ home }) {
                                     </Link>
                                 </div>
                             ) : (
-                                /* Product card: white box with padding */
-                                <div
+                                /* Product card: white box with padding — the whole card opens the product page */
+                                <Link
                                     key={p.id}
-                                    className="ctw-card-hover"
-                                    style={{ position: "relative", background: "#fff", padding: "20px 22px 12px" }}
+                                    to={p.path || "/shop-list"}
+                                    aria-label={`View ${p.name}`}
+                                    className="ctw-card-hover ctw-saving-card"
+                                    style={{ position: "relative", display: "block", background: "#fff", padding: "20px 22px 12px", color: "inherit", textDecoration: "none" }}
                                 >
                                     <SavingItem {...p} />
-                                </div>
+                                </Link>
                             )
                         )}
                     </div>
@@ -2136,20 +2428,77 @@ function SavingSection({ home }) {
                         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                     />
 
-                    {/* Soft dark fade at the bottom so the white caption stays readable over the photo */}
+                    {/* The photo has transparent wave-shaped left and right edges. The dark fades
+                        are masked to the photo's own shape (same cover fit as the <img>), so they
+                        don't tint those transparent areas into a straight-edged grey strip. */}
                     <div
                         aria-hidden="true"
                         style={{
                             position: "absolute",
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            height: "55%",
+                            inset: 0,
                             zIndex: 1,
                             pointerEvents: "none",
-                            background: "linear-gradient(0deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.28) 45%, rgba(0,0,0,0) 100%)",
+                            WebkitMaskImage: `url("${bannerUrl}")`,
+                            maskImage: `url("${bannerUrl}")`,
+                            WebkitMaskSize: "cover",
+                            maskSize: "cover",
+                            WebkitMaskPosition: "center",
+                            maskPosition: "center",
+                            WebkitMaskRepeat: "no-repeat",
+                            maskRepeat: "no-repeat",
                         }}
-                    />
+                    >
+                        {/* Soft dark fade at the bottom so the white caption stays readable over the photo */}
+                        <div
+                            aria-hidden="true"
+                            style={{
+                                position: "absolute",
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                height: "55%",
+                                zIndex: 1,
+                                pointerEvents: "none",
+                                background: "linear-gradient(0deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.28) 45%, rgba(0,0,0,0) 100%)",
+                            }}
+                        />
+
+                        {/* Soft dark fade at the top so the white product titles stay readable */}
+                        <div
+                            aria-hidden="true"
+                            style={{
+                                position: "absolute",
+                                left: 0,
+                                right: 0,
+                                top: 0,
+                                height: "30%",
+                                zIndex: 1,
+                                pointerEvents: "none",
+                                background: "linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.18) 55%, rgba(0,0,0,0) 100%)",
+                            }}
+                        />
+                    </div>
+
+                    {/* Bold product titles — top-left of the photo (same 40px inset as the caption) */}
+                    <div style={{ position: "absolute", top: 0, left: 0, zIndex: 2, textAlign: "left", padding: "40px 40px 0" }}>
+                        {["Malachite Fusion", "Jasper Revive"].map((title) => (
+                            <p
+                                key={title}
+                                style={{
+                                    margin: "0 0 4px",
+                                    fontFamily: "'Lufga', sans-serif",
+                                    fontWeight: 700,
+                                    // stroke so it reads bold even though Lufga's bold weight isn't loaded
+                                    WebkitTextStroke: "0.7px currentColor",
+                                    fontSize: "clamp(18px, calc(1.7vw / var(--zoom, 1)), 24px)",
+                                    lineHeight: 1.25,
+                                    color: "#FFFFFF",
+                                }}
+                            >
+                                {title}
+                            </p>
+                        ))}
+                    </div>
 
                     {/* Caption — bottom-left, over the tattooed skin in the photo */}
                     <div style={{ position: "absolute", left: 0, right: "14%", bottom: 0, zIndex: 2, textAlign: "left", padding: "0 40px 40px" }}>
@@ -2159,7 +2508,7 @@ function SavingSection({ home }) {
                                 margin: "0 0 8px",
                                 fontFamily: "'Lufga', sans-serif",
                                 fontWeight: 700,
-                                fontSize: "clamp(18px, 1.7vw, 24px)",
+                                fontSize: "clamp(18px, calc(1.7vw / var(--zoom, 1)), 24px)",
                                 lineHeight: 1.25,
                                 color: "#FFFFFF",
                             }}
@@ -2169,9 +2518,9 @@ function SavingSection({ home }) {
                         <p
                             style={{
                                 margin: 0,
-                                maxWidth: 320,
+                                maxWidth: 520, // wide enough for the longer description to sit on ~4 lines
                                 fontFamily: "var(--font-family-base, 'DM Sans', sans-serif)",
-                                fontSize: "clamp(13px, 1vw, 15px)",
+                                fontSize: "clamp(13px, calc(1vw / var(--zoom, 1)), 15px)",
                                 lineHeight: 1.55,
                                 color: "rgba(255,255,255,0.92)",
                             }}
@@ -2189,13 +2538,55 @@ function SavingSection({ home }) {
 
 const FURKIND_TEXT_DEFAULT = {
     heading: "Furkind Pet Tallow",
-    text:
-        "Our nutrient-rich Pet Balm combines the nourishing power of grass-fed, grass-finished beef tallow with organic raw unrefined coconut oil to help soothe, protect, and restore dry, rough, or irritated skin and paws. Beef tallow is a natural source of Vitamin A, which supports skin renewal and healthy tissue maintenance; Vitamin D, which helps support skin barrier function; Vitamin E, a powerful antioxidant that helps protect against environmental stressors and supports moisture retention; and Vitamin K, which contributes to overall skin health. The naturally occurring fatty acids in tallow closely resemble the oils found in healthy skin, making it highly absorbable and deeply moisturizing. Organic raw unrefined coconut oil provides additional hydration and contains lauric acid, caprylic acid, and capric acid, which help condition the skin and support a clean, healthy environment on your pet’s skin surface. Together, these ingredients help soften rough paws, reduce dryness and cracking, calm irritation, and create a protective moisture barrier to keep your pet's skin and paws healthy, smooth, and comfortable.",
+    headline: "Nature's Nourishment for Happy, Healthy Paws.",
+    // Paragraphs are separated by a blank line (\n\n); the text keeps these breaks.
+    text: [
+        "Rich in natural vitamins and skin-loving fatty acids, our Pet Balm delivers deep moisture and protective nourishment to help keep your pet's skin and paws soft, smooth, and comfortable.",
+        "Grass-fed tallow provides natural vitamins and fatty acids that help nourish dry skin and soften rough paws. Organic raw Coconut Oil contains lauric, caprylic, and capric acids that condition skin and support moisture retention. Together, they help soothe dryness, reduce cracking, and protect your pet's paws and skin.",
+        "Give your pet's paws and skin a little extra love with our nutrient-rich Pet Balm, handcrafted with grass-fed, grass-finished beef tallow and organic, raw, unrefined coconut oil.",
+        "Beef tallow provides rich, naturally occurring fatty acids that help condition and soften dry-feeling skin while delivering lasting moisture. Organic coconut oil adds a nourishing touch, helping smooth rough paw pads and leave skin feeling soft and supple.",
+        "Together, these carefully selected ingredients create a rich, moisturizing balm that helps condition dry paws, soften rough areas, and maintain a smooth, nourished feel.",
+    ].join("\n\n"),
 };
+
+// Benefits list shown after the first Furkind paragraph
+const FURKIND_BENEFITS = [
+    {
+        img: furkindBenefit1,
+        title: "Deep, Lasting Moisture",
+        text: "Grass-fed beef tallow and organic coconut oil deeply moisturize dry skin and paws while helping retain natural moisture.",
+    },
+    {
+        img: furkindBenefit2,
+        title: "Soothes Dry, Cracked Paws",
+        text: "Helps soften rough paw pads, relieve dryness, and improve the appearance of cracked skin.",
+    },
+    {
+        img: furkindBenefit3,
+        title: "Nourishes with Natural Vitamins",
+        text: "Naturally occurring Vitamins A, D, E, and K help support skin renewal, moisture retention, and overall skin health.",
+    },
+    {
+        img: furkindBenefit4,
+        title: "Conditions and Softens Skin",
+        text: "Coconut oil's naturally occurring fatty acids help condition skin and leave paws feeling soft and smooth.",
+    },
+    {
+        img: furkindBenefit5,
+        title: "Protective Moisture Barrier",
+        text: "Helps create a protective layer that locks in moisture and shields dry skin from environmental stressors.",
+    },
+    {
+        img: furkindBenefit6,
+        title: "Promotes Skin Comfort",
+        text: "Helps calm the appearance of dry, irritated skin while supporting soft, comfortable, healthy-looking paws.",
+    },
+];
 
 function FurkindPetSection({ home }) {
     const navigate = useNavigate();
-    const { heading, text } = home?.furkind_text || FURKIND_TEXT_DEFAULT;
+    const { heading, headline, text } = home?.furkind_text || FURKIND_TEXT_DEFAULT;
+    const [videoOpen, setVideoOpen] = useState(false);
 
     return (
         <section
@@ -2219,6 +2610,7 @@ function FurkindPetSection({ home }) {
                     dog, jars, cat — is nudged right to sit in the middle of the screen.
                     Fine-tune with the 7% value below (bigger = further right). */}
                 <div
+                    className="ctw-furkind-island"
                     style={{
                         position: "relative",
                         maxWidth: 1200,
@@ -2235,7 +2627,7 @@ function FurkindPetSection({ home }) {
 
                     {/* area-box1 — dog, left */}
                     <div
-                        className="ctw-furkind-pet"
+                        className="ctw-furkind-pet ctw-furkind-dog"
                         style={{
                             position: "absolute",
                             left: "12%",
@@ -2255,8 +2647,8 @@ function FurkindPetSection({ home }) {
                         className="ctw-furkind-jars"
                         style={{
                             position: "absolute",
-                            left: "44%",
-                            bottom: "64%",        // was 20% — raised up
+                            left: "40.4%",        // midway between the dog and the puppy + kitten
+                            bottom: "56%",        // middle of the grass, not its back edge
                             transform: "translateX(-50%)",
                             zIndex: 1,
                         }}
@@ -2266,11 +2658,12 @@ function FurkindPetSection({ home }) {
                             alt="image"
                             style={{ width: "100%", height: "auto", display: "block" }}
                         />
+
                     </div>
 
                     {/* area-box2 — cat, right */}
                     <div
-                        className="ctw-furkind-pet"
+                        className="ctw-furkind-pet ctw-furkind-cat"
                         style={{
                             position: "absolute",
                             right: "23%",
@@ -2288,16 +2681,42 @@ function FurkindPetSection({ home }) {
 
                 {/* Text content — heading, justified paragraph and button share one centre line */}
                 <div style={{ maxWidth: 1100, margin: "0 auto", textAlign: "center" }}>
+                    {/* Furkind video row — between two hairlines, below the grass scene and above the heading.
+                        The blue paw is the play button (its big pad carries a play triangle). */}
+                    <button
+                        type="button"
+                        className="ctw-furkind-play"
+                        onClick={() => setVideoOpen(true)}
+                        aria-label="Play the Furkind Pet Tallow video"
+                    >
+                        <span className="ctw-furkind-play__icon">
+                            <svg className="ctw-furkind-play__paw" viewBox="0 0 64 64" aria-hidden="true">
+                                {/* toes */}
+                                <ellipse cx="14" cy="27" rx="6.5" ry="8" transform="rotate(-25 14 27)" />
+                                <ellipse cx="25" cy="14" rx="6.5" ry="8.5" transform="rotate(-8 25 14)" />
+                                <ellipse cx="40" cy="14" rx="6.5" ry="8.5" transform="rotate(8 40 14)" />
+                                <ellipse cx="51" cy="27" rx="6.5" ry="8" transform="rotate(25 51 27)" />
+                                {/* main pad */}
+                                <path d="M32 29c-7 0-17 12-17 20 0 6 5 9 10 8 3-.6 4.5-2 7-2s4 1.4 7 2c5 1 10-2 10-8 0-8-10-20-17-20z" />
+                                {/* play triangle */}
+                                <path d="M27.5 38.5v12l10.5-6z" fill="#fff" />
+                            </svg>
+                            <span className="ctw-furkind-play__caption">Play Video</span>
+                        </span>
+                        <span className="ctw-furkind-play__label">Discover The Natural Benefits of Furkind Pet Tallow</span>
+                    </button>
+
                     <a
                         onClick={() => navigate("/furkind-pet-tallow")}
-                        style={{ textDecoration: "none", cursor: "pointer" }}
+                        style={{ display: "block", textDecoration: "none", cursor: "pointer" }}
                     >
                         <h2
                             style={{
-                                fontSize: "clamp(2.4rem, 4vw, 3.8rem)",
+                                fontSize: "clamp(2.4rem, calc(4vw / var(--zoom, 1)), 3.8rem)",
                                 fontFamily: "Marcellus, sans-serif",
                                 color: "#0F3D2E",
                                 fontWeight: 400,
+                                textAlign: "center",
                                 margin: "0 0 24px",
                             }}
                         >
@@ -2305,21 +2724,55 @@ function FurkindPetSection({ home }) {
                         </h2>
                     </a>
 
-                    <p
-                        className="ctw-furkind-text"
-                        style={{
+                    {headline && (
+                        <h3
+                            style={{
+                                fontSize: "clamp(1.4rem, calc(2.2vw / var(--zoom, 1)), 2rem)",
+                                fontFamily: "Marcellus, sans-serif",
+                                color: "#0F3D2E",
+                                fontWeight: 400,
+                                textAlign: "center",
+                                margin: "0 0 20px",
+                            }}
+                        >
+                            {headline}
+                        </h3>
+                    )}
+
+                    {(() => {
+                        // First paragraph, then the benefits list, then the rest of the text
+                        const [first, ...rest] = (text || "").split(/\n\s*\n/);
+                        const paraStyle = {
                             lineHeight: 1.85,
                             fontFamily: "Lufga, sans-serif",
                             color: "#5A5A52",
-                            margin: "0 0 40px",
                             textAlign: "justify",      // straight edges on both sides
                             textAlignLast: "left",     // last line stays normal
                             hyphens: "auto",
                             whiteSpace: "pre-line",
-                        }}
-                    >
-                        {text}
-                    </p>
+                        };
+                        return (
+                            <>
+                                <p className="ctw-furkind-text" style={{ ...paraStyle, margin: 0 }}>{first}</p>
+                                <ul className="ctw-furkind-benefits">
+                                    {FURKIND_BENEFITS.map((b) => (
+                                        <li key={b.title}>
+                                            <img src={b.img} alt="" />
+                                            <div>
+                                                <h4>{b.title}</h4>
+                                                <p>{b.text}</p>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                                {rest.length > 0 && (
+                                    <p className="ctw-furkind-text" style={{ ...paraStyle, margin: "0 0 40px" }}>
+                                        {rest.join("\n\n")}
+                                    </p>
+                                )}
+                            </>
+                        );
+                    })()}
 
                     <button
                         type="button"
@@ -2343,6 +2796,7 @@ function FurkindPetSection({ home }) {
                     </button>
                 </div>
             </div>
+            <VideoModal open={videoOpen} onClose={() => setVideoOpen(false)} src={furkindVideo} />
         </section>
     );
 }
@@ -2375,7 +2829,7 @@ function SavingItem({ name, sub, price = "$00.00", was = "$00.00", badge, img, p
             <div
                 style={{
                     width: "100%",
-                    aspectRatio: "1 / 0.82",
+                    aspectRatio: "1 / 1", // was 1 / 0.82: taller frame so the portrait jar photos show bigger
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -2386,13 +2840,16 @@ function SavingItem({ name, sub, price = "$00.00", was = "$00.00", badge, img, p
                     <img
                         src={img}
                         alt={`Chantallow ${name} tallow skincare jar`}
-                        style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
+                        // the jar photos already fill most of their frame: shrink a little and lift it, so the
+                        // whole jar shows above the info box at every screen size (percent-based, so it scales)
+                        style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: "scale(0.85)" }}
                     />
                 )}
             </div>
 
             {/* Mint info box overlapping the bottom of the image */}
             <div
+                className="ctw-saving-info"
                 style={{
                     position: "relative",
                     marginTop: -10,
@@ -2405,15 +2862,18 @@ function SavingItem({ name, sub, price = "$00.00", was = "$00.00", badge, img, p
                     gap: 10,
                 }}
             >
-                <Link to={path} style={{ textDecoration: "none", flex: 1, minWidth: 0, textAlign: "left" }}>
+                {/* plain block: the whole card around it is the link */}
+                <div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
                     <h6 style={{ margin: "0 0 6px", fontSize: 19, fontWeight: 400, color: "#2D2E2F", fontFamily: "Marcellus, sans-serif" }}>
                         {name}
                     </h6>
-                    <span style={{ display: "block", fontSize: 16, color: "#41705B", lineHeight: 1.3, fontFamily: "Marcellus, sans-serif" }}>
+                    {/* Always two lines tall, so every card's green box is the same height
+                        whether the subtitle wraps (Malachite) or not (Jasper) */}
+                    <span style={{ display: "block", fontSize: 16, color: "#41705B", lineHeight: 1.3, minHeight: "2.6em", fontFamily: "Marcellus, sans-serif" }}>
                         {sub}
                     </span>
-                </Link>
-                <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                </div>
+                <div className="ctw-saving-price" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                     <div style={{ fontSize: 19, fontFamily: "Marcellus, sans-serif", color: "#1C1C1A", marginBottom: 4 }}>{price}</div>
                     {was && <del style={{ fontSize: 15, fontFamily: "Marcellus, sans-serif", color: "#9A9A90" }}>{was}</del>}
                 </div>
@@ -2596,6 +3056,7 @@ function FeaturedOffers({ home }) {
                                 justifyContent: "flex-end",
                             }}
                         >
+                            {!o.noText && (
                             <div style={{ textAlign: "center", position: "relative" }}>
                                 <span
                                     className="ctw-offer-label"
@@ -2674,6 +3135,7 @@ function FeaturedOffers({ home }) {
                                     Collect Now
                                 </a>
                             </div>
+                            )}
                         </div>
                     ))}
                 </div>
@@ -2699,8 +3161,13 @@ function FeaturedOffers({ home }) {
 /* ------------------------------- Shortlist ------------------------------- */
 
 const SHORTLIST_TEXT_DEFAULT = {
-    heading: "Soothe Sore Muscles,\nNaturally",
-    subtitle: "Magnesium & arnica-infused tallow crème for targeted pain relief, muscle comfort, and skin nourishment.",
+    heading: "Soothes Tired Muscles, Eases Tension\n& Restores Comfort.",
+};
+// Key ingredients + description shown under the subtitle on the banner (white text)
+const SHORTLIST_DETAILS = {
+    ingredients: "Zechstein Magnesium • Arnica Montana • Willow Bark • Lavender • Frankincense • Myrrh • Tallow",
+    about:
+        "Zechstein Magnesium helps ease muscle tension and promote relaxation, providing soothing comfort to tired, overworked muscles. Arnica Montana and Willow Bark are traditionally used to help relieve soreness, aches, and discomfort after physical activity. Lavender, Frankincense, and Myrrh provide calming botanical benefits, while grass-fed tallow deeply nourishes and moisturizes the skin.",
 };
 
 function ShortlistSection({ home }) {
@@ -2728,7 +3195,23 @@ function ShortlistSection({ home }) {
         : { name: "Olivine Relief", sub: "Zechstein Magnesium + Arnica", price: "$00.00", was: "$00.00", img: painImg, path: "/product/olivine-relief" };
 
     const bannerUrl = home.data?.shortlist_banner ? mediaUrl(home.data.shortlist_banner) : shortlistBanner;
-    const { heading, subtitle } = home.data?.shortlist_text || SHORTLIST_TEXT_DEFAULT;
+    const savedText = home.data?.shortlist_text;
+    // The old "Soothe Sore Muscles, Naturally" heading is retired in favour of the new one
+    const heading =
+        savedText?.heading && !savedText.heading.startsWith("Soothe Sore Muscles")
+            ? savedText.heading
+            : SHORTLIST_TEXT_DEFAULT.heading;
+    const whiteText = {
+        fontFamily: "'Lufga', 'DM Sans', sans-serif",
+        // Deep brand green; the strong light halo (textShadow below) gives every letter a
+        // light backing, so it stays readable over the dark, blurry right side of the photo
+        color: "#0F3D2E",
+        fontWeight: 700,
+        // stroke so it reads bold even though Lufga's bold weight isn't loaded (was 0.3px)
+        WebkitTextStroke: "0.7px currentColor",
+        textShadow:
+            "0 0 2px rgba(255, 255, 255, 1), 0 0 6px rgba(255, 255, 255, 0.95), 0 0 12px rgba(255, 255, 255, 0.85), 0 0 22px rgba(255, 255, 255, 0.7)",
+    };
 
     return (
         <section style={{ background: "#F7F4EC", padding: "0", position: "relative" }}>
@@ -2746,6 +3229,7 @@ function ShortlistSection({ home }) {
                     }}
                 >
                     <img
+                        className="ctw-shortlist-photo"
                         src={bannerUrl}
                         alt=""
                         aria-hidden="true"
@@ -2755,7 +3239,23 @@ function ShortlistSection({ home }) {
                             width: "100%",
                             height: "100%",
                             objectFit: "cover",
+                            // show more of the photo's top, so the jar sits lower (clear of the text)
+                            objectPosition: "center 20%",
                             display: "block",
+                        }}
+                    />
+
+                    {/* Light cream wash over the photo: softens the dark, blurry right side a little
+                        so the text reads better, fading out at the right edge */}
+                    <div
+                        aria-hidden="true"
+                        style={{
+                            position: "absolute",
+                            inset: 0,
+                            zIndex: 1,
+                            pointerEvents: "none",
+                            background:
+                                "linear-gradient(90deg, rgba(247, 244, 236, 0.42) 0%, rgba(247, 244, 236, 0.4) 55%, rgba(247, 244, 236, 0.3) 80%, rgba(247, 244, 236, 0.05) 100%)",
                         }}
                     />
 
@@ -2769,14 +3269,16 @@ function ShortlistSection({ home }) {
                         }}
                     >
                         <h2
+                            className="ctw-shortlist-heading"
                             style={{
                                 margin: "0 0 18px",
                                 fontFamily: "Marcellus, sans-serif",
                                 fontWeight: 400,
-                                fontSize: "clamp(30px, 3.2vw, 52px)",
-                                lineHeight: 1.15,
-                                color: "#1C1C1A",
-                            }}
+                                fontSize: "clamp(26px, calc(2.6vw / var(--zoom, 1)), 42px)", // longer heading, so a little smaller
+                                lineHeight: 1.3, // was 1.15: a little more space between the two lines
+                                color: "#0F3D2E",
+                                // same light halo as the text below, for the part over the dark photo
+                                textShadow: whiteText.textShadow,                            }}
                         >
                             {heading.split("\n").map((line, i, arr) => (
                                 <React.Fragment key={i}>
@@ -2785,37 +3287,42 @@ function ShortlistSection({ home }) {
                                 </React.Fragment>
                             ))}
                         </h2>
-                        <p
-                            style={{
-                                maxWidth: 440,
-                                margin: "0 auto",
-                                fontFamily: "'Lufga', 'DM Sans', sans-serif",
-                                fontSize: "clamp(14px, 1.05vw, 17px)",
-                                lineHeight: 1.6,
-                                color: "#FFFFFF",
-                                // keeps the white text readable over the lighter parts of the photo
-                                textShadow: "0 1px 8px rgba(0, 0, 0, 0.45)",
-                            }}
-                        >
-                            {subtitle}
-                        </p>
-                        <Link
-                            to="/shop-list"
-                            style={{
-                                display: "inline-block",
-                                marginTop: 24,
-                                padding: "9px 20px",
-                                background: "#FFFFFF",
-                                color: "#1C1C1A",
-                                fontFamily: "'Lufga', sans-serif",
-                                fontSize: 15,
-                                fontWeight: 500,
-                                textDecoration: "none",
-                                boxShadow: "0 4px 14px rgba(0, 0, 0, 0.12)",
-                            }}
-                        >
-                            See All
-                        </Link>
+                        <div style={{ maxWidth: 820 }}>
+                            {/* product name above "Key Ingredients" */}
+                            <p
+                                className="ctw-shortlist-product-name"
+                                style={{
+                                    ...whiteText,
+                                    margin: "18px 0 0",
+                                    fontFamily: "Marcellus, serif",
+                                    fontSize: "clamp(22px, calc(1.9vw / var(--zoom, 1)), 30px)",
+                                    fontWeight: 400,
+                                    lineHeight: 1.2,
+                                }}
+                            >
+                                {product?.name || "Olivine Relief"}
+                            </p>
+                            <p
+                                className="ctw-shortlist-label"
+                                style={{
+                                    ...whiteText,
+                                    margin: "10px 0 6px",
+                                    fontSize: 17,
+                                    fontWeight: 700,
+                                    letterSpacing: "1.5px",
+                                    textTransform: "uppercase",
+                                }}
+                            >
+                                Key Ingredients
+                            </p>
+                            {/* Justified: straight edges on both sides, last line stays left */}
+                            <p className="ctw-shortlist-text" style={{ ...whiteText, margin: 0, fontSize: "clamp(15px, calc(1.2vw / var(--zoom, 1)), 18px)", lineHeight: 1.6, textAlign: "justify", textAlignLast: "left" }}>
+                                {formatIngredients(SHORTLIST_DETAILS.ingredients)}
+                            </p>
+                            <p className="ctw-shortlist-text" style={{ ...whiteText, margin: "12px 0 0", fontSize: "clamp(15px, calc(1.2vw / var(--zoom, 1)), 18px)", lineHeight: 1.6, textAlign: "justify", textAlignLast: "left" }}>
+                                {SHORTLIST_DETAILS.about}
+                            </p>
+                        </div>
                     </div>
 
                     {/* Old centered content (kept for reference) */}
@@ -2866,54 +3373,43 @@ function ShortlistSection({ home }) {
                     {product && (
                     <div style={{ maxWidth: 480, margin: "0 auto" }}>
                         <img
-                            src={product.img}
-                            alt={`Chantallow ${product.name} tallow on olive wood board`}
+                            src={SHORTLIST_JAR_IMAGES[product.name?.trim().toLowerCase()] || product.img}
+                            alt={`Chantallow ${product.name} tallow skincare jar`}
                             style={{
                                 width: "100%",
                                 maxWidth: 480,
                                 height: "auto",
                                 display: "block",
-                                margin: "0 auto 20px",
+                                // 16px down from the top so the jar lid isn't cut off; the bottom margin
+                                // takes the same 16px back so the text below stays where it was
+                                margin: "16px auto -20px",
                             }}
                         />
-                        <div
+                        <h6
                             style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "flex-start",
-                                gap: 16,
-                                padding: "0 8px",
+                                margin: 0,
+                                padding: "0 8px 0 95px", // start the text in line with the photo, not the column edge
+                                fontSize: 22,
+                                fontWeight: 500,
+                                lineHeight: 1.35,
+                                textAlign: "left",
+                                color: "#1C1C1A",
+                                fontFamily: "Marcellus, sans-serif",
                             }}
                         >
-                            <div>
-                                <h6
-                                    style={{
-                                        margin: "0 0 4px",
-                                        fontSize: 22,
-                                        fontWeight: 500,
-                                        color: "#1C1C1A",
-                                        fontFamily: "Marcellus, sans-serif",
-                                    }}
-                                >
-                                    {product.name}
-                                </h6>
-                                {product.sub && (
-                                    <span
-                                        className="ctw-serif"
-                                        style={{ fontSize: 18, color: "#41705B" }}
-                                    >
-                                        {product.sub}
-                                    </span>
-                                )}
-                            </div>
-                            <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                                <div className="ctw-serif" style={{ fontSize: 22, fontWeight: 700 }}>{product.price}</div>
-                                {product.was && <del className="ctw-serif" style={{ fontSize: 22, color: "#B4B4A8" }}>{product.was}</del>}
-                            </div>
+                            Olivine Relief – Magnesium &amp; Arnica Pain Relief Balm
+                        </h6>
+
+                        {/* Key ingredients — same list as the banner on the left */}
+                        <div className="ctw-mission-details" style={{ padding: "0 8px 0 95px", marginTop: 16 }}>
+                            <p className="ctw-mission-label" style={{ color: "#1C1C1A" }}>Key Ingredients</p>
+                            <p className="ctw-mission-ingredients">
+                                {formatIngredients(SHORTLIST_DETAILS.ingredients)}
+                            </p>
                         </div>
 
                         {/* Buy Now — opens the product's page */}
-                        <div style={{ padding: "0 8px", marginTop: 20 }}>
+                        <div style={{ padding: "0 8px 0 95px", marginTop: 8, textAlign: "left" }}>
                             <button
                                 type="button"
                                 onClick={() => navigate(product.path)}
@@ -3061,202 +3557,7 @@ function ShortlistItem({ name, sub, price = "$00.00", was = "$00.00", sale, badg
 
 function Footer() {
     return (
-        <footer className="ctw-footer" style={{ background: "#FFFFFF", color: "#1C1C1A", borderTop: "1px solid #F0EEE4" }}>
-            <div className="ctw-footer-grid">
-                <div>
-                    <div style={{ marginBottom: 24 }}>
-                        <img src={logo} alt="Chantallow" style={{ height: 48, width: "auto", display: "block" }} />
-                    </div>
-                    <p style={{ fontSize: 13.5, fontFamily: 'Lufga', lineHeight: 2, color: "#5A5A52", margin: "0 0 6px" }}>
-                        <strong style={{ color: "#1C1C1A" }}>Address :</strong> 000 Wall Street, UK, London
-                    </p>
-                    <p style={{ fontSize: 13.5, fontFamily: 'Lufga', lineHeight: 2, color: "#5A5A52", margin: "0 0 6px" }}>
-                        <strong style={{ color: "#1C1C1A" }}>E-mail :</strong> example@info.com
-                    </p>
-                    <p style={{ fontSize: 13.5, fontFamily: 'Lufga', lineHeight: 2, color: "#5A5A52", margin: "0 0 24px" }}>
-                        <strong style={{ color: "#1C1C1A" }}>Phone :</strong> (000) 000-0000
-                    </p>
-                    <h6 style={{ fontSize: 14.5, fontWeight: 700, margin: "0 0 12px" }}>
-                        Subscribe To Our Newsletter
-                    </h6>
-                    <div
-                        style={{
-                            display: "flex",
-                            background: "#EAF5EA",
-                            borderRadius: 30,
-                            overflow: "hidden",
-                        }}
-                    >
-                        <input
-                            type="email"
-                            placeholder="Your Email Address"
-                            style={{
-                                flex: 1,
-                                background: "transparent",
-                                border: "none",
-                                padding: "14px 20px",
-                                color: "#1C1C1A",
-                                fontSize: 13.5,
-                                outline: "none",
-                            }}
-                        />
-                        <button
-                            aria-label="Subscribe"
-                            style={{
-                                background: "transparent",
-                                border: "none",
-                                width: 52,
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                cursor: "pointer",
-                            }}
-                        >
-                            <ArrowRight size={18} color="#1C1C1A" />
-                        </button>
-                    </div>
-                </div>
-
-                <div>
-                    <h5
-                        style={{
-                            fontSize: 20, fontWeight: 700, color: "#1C1C1A",
-                            margin: "0 0 22px",
-
-                        }}
-                    >
-                        Recent Posts
-                    </h5>
-                    {[
-                        { title: "Hydrated Supple Skin", img: recentPost1 },
-                        { title: "Glowing Radiant Skin", img: recentPost2 },
-                        { title: "Silky Soft Skin", img: recentPost3 },
-                    ].map((t) => (
-                        <div
-                            key={t.title}
-                            style={{
-                                display: "flex",
-                                gap: 16,
-                                marginBottom: 20,
-                                alignItems: "flex-start",
-                            }}
-                        >
-                            <div
-                                style={{
-                                    width: 76,
-                                    height: 76,
-                                    borderRadius: 4,
-                                    background: "#F4F1E6",
-                                    flexShrink: 0,
-                                    overflow: "hidden",
-                                }}
-                            >
-                                <img
-                                    src={t.img}
-                                    alt=""
-                                    style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                                />
-                            </div>
-                            <div style={{ paddingTop: 6 }}>
-                                <div
-                                    style={{
-                                        fontSize: 17,
-                                        fontWeight: 700,
-                                        color: "#1C1C1A",
-                                        marginBottom: 6,
-                                        fontFamily: "Lufga",
-                                    }}
-                                >
-                                    {t.title}
-                                </div>
-                                <div style={{ fontSize: 14, color: "#9A9A90", fontFamily: "Lufga" }}>
-                                    July 23, 2023
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                <div>
-                    <h5 style={{ fontSize: 20, fontWeight: 700, color: "#1C1C1A", margin: "0 0 22px" }}>
-                        Useful Links
-                    </h5>
-                    {[
-                        { label: "Home", path: "/" },
-                        { label: "About Us", path: "/aboutus" },
-                        { label: "Returns", path: "#" },
-                        { label: "Terms & Conditions", path: "/terms-and-conditions" },
-                        { label: "Privacy-Policy", path: "/privacy-policy" },
-                        { label: "FAQ", path: "/faq" },
-                        { label: "Contact Us", path: "/contactus" },
-                    ].map((l) => (
-                        <Link
-                            key={l.label}
-                            to={l.path}
-                            className="ctw-underline-link"
-                            style={{
-                                display: "block",
-                                fontSize: 15,
-                                fontFamily: "Lufga, sans-serif",
-                                color: "#2D2E2F",
-                                transition: "all 0.8s ease",
-                                marginBottom: 14,
-                                textDecoration: "none",
-                            }}
-                        >
-                            {l.label}
-                        </Link>
-                    ))}
-                </div>
-
-                <div>
-                    <h5 style={{ fontSize: 20, fontWeight: 700, color: "#1C1C1A", margin: "0 0 22px" }}>
-                        Social Media
-                    </h5>
-                    {["Instagram", "Facebook", "YouTube", "Linkedin", "X.Com"].map((l) => (
-                        <a
-                            key={l}
-                            href="#home"
-                            className="ctw-underline-link"
-                            style={{
-                                display: "block",
-                                fontSize: 14.5,
-                                color: "#3A3A36",
-                                marginBottom: 14,
-                                textDecoration: "none",
-                            }}
-                        >
-                            {l}
-                        </a>
-                    ))}
-                </div>
-            </div>
-
-            <div
-                style={{
-                    maxWidth: 1360,
-                    margin: "0 auto",
-                    paddingTop: 24,
-                    borderTop: "1px solid #F0EEE4",
-                    display: "flex",
-                    flexWrap: "wrap",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 12,
-                    fontSize: 13.5,
-                    color: "#5A5A52",
-                }}
-            >
-                <p style={{ fontFamily: 'Lufga', margin: 0 }}>
-                    © 2026 <span style={{ color: "#41705B", fontWeight: 600 }}>Chantallow</span> Theme. All
-                    Rights Reserved.
-                </p>
-                <div className="ctw-footer-payments" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span>We Accept:</span>
-                    <img src={footerImg} alt="Accepted payment methods" style={{ height: 24, display: "block" }} />
-                </div>
-            </div>
-        </footer>
+        <SiteFooter />
     );
 }
 
@@ -3481,7 +3782,7 @@ function QuickViewModal({ card, onClose }) {
                 style={{
                     width: "100%",
                     maxWidth: 1240,
-                    maxHeight: "90vh",
+                    maxHeight: "calc(90vh / var(--zoom, 1))",
                     position: "relative",
                     background: "#EDF8F3",
                     fontFamily: "Lufga, 'DM Sans', sans-serif",
@@ -3507,12 +3808,12 @@ function QuickViewModal({ card, onClose }) {
                     <X size={28} strokeWidth={1.6} />
                 </button>
 
-                {/* LEFT — product image on a cream card */}
+                {/* LEFT — product image on a white card */}
                 <div
                     onClick={openDetails}
                     className="ctw-qv-media"
                     style={{
-                        background: "#FFFDF0",
+                        background: "#FFFFFF",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",

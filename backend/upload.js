@@ -21,6 +21,7 @@ const ALLOWED = new Set([
   'image/jpeg',
   'image/png',
   'image/webp',
+  'image/avif',
   'image/gif',
   'video/mp4',
   'video/webm',
@@ -40,4 +41,14 @@ const upload = multer({
   limits: { fileSize: 50 * 1024 * 1024, files: 17 }, // 50MB/file, up to 15 media + 2 covers (4 oz, 2 oz)
 });
 
-module.exports = { upload, UPLOAD_DIR };
+// Product create/edit: same rules, but allows one large file for the optional
+// banner video (up to 300MB). server.js still holds every other file on that
+// form to the normal 50MB.
+const BANNER_VIDEO_MAX = 300 * 1024 * 1024;
+const uploadProduct = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: BANNER_VIDEO_MAX, files: 18 }, // + 1 banner video
+});
+
+module.exports = { upload, uploadProduct, UPLOAD_DIR, BANNER_VIDEO_MAX };

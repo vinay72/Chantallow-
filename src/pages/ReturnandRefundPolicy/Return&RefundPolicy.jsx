@@ -1,12 +1,15 @@
 import React, { useState } from "react";
+import SiteFooter from "../../components/SiteFooter";
+import { USEFUL_LINKS } from "../../data/footerLinks";
+import footerLogo from "../../assets/logo-footer.avif"; // logo without the empty space on its left
 import { Link } from "react-router-dom";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import "./ReturnRefundPolicy.css";
-import logo from "../../assets/logo.png";
-import recentPost1 from "../../assets/shop/product/small/1.png";
-import recentPost2 from "../../assets/shop/product/small/2.png";
-import recentPost3 from "../../assets/shop/product/small/3.png";
-import footerImg from "../../assets/footer/footer.png";
+import logo from "../../assets/logo.avif";
+import recentPost1 from "../../assets/shop/product/small/1.avif";
+import recentPost2 from "../../assets/shop/product/small/2.avif";
+import recentPost3 from "../../assets/shop/product/small/3.avif";
+import footerImg from "../../assets/footer/footer.avif";
 import Header from "../../components/Header";
 
 /**
@@ -238,84 +241,6 @@ export default function ReturnRefundPolicy() {
 
 function Footer() {
     return (
-        <footer className="ctw-footer">
-            <div className="ctw-footer-grid">
-                <div>
-                    <div className="ctw-footer-logo">
-                        <img src={logo} alt="Chantallow" />
-                    </div>
-                    <p className="ctw-footer-address-line">
-                        <strong>Address :</strong> 000 Wall Street, UK, London
-                    </p>
-                    <p className="ctw-footer-address-line">
-                        <strong>E-mail :</strong> example@info.com
-                    </p>
-                    <p className="ctw-footer-address-line">
-                        <strong>Phone :</strong> (000) 000-0000
-                    </p>
-                    <h6 className="ctw-footer-newsletter-title">Subscribe To Our Newsletter</h6>
-                    <div className="ctw-newsletter-form">
-                        <input type="email" placeholder="Your Email Address" className="ctw-newsletter-input" />
-                        <button aria-label="Subscribe" className="ctw-newsletter-submit">
-                            <ArrowRight size={18} color="#1C1C1A" />
-                        </button>
-                    </div>
-                </div>
-
-                <div>
-                    <h5 className="ctw-footer-heading">Recent Posts</h5>
-                    {[
-                        { title: "Hydrated Supple Skin", img: recentPost1 },
-                        { title: "Glowing Radiant Skin", img: recentPost2 },
-                        { title: "Silky Soft Skin", img: recentPost3 },
-                    ].map((t) => (
-                        <div key={t.title} className="ctw-footer-post">
-                            <div className="ctw-footer-post-thumb">
-                                <img src={t.img} alt="" />
-                            </div>
-                            <div className="ctw-footer-post-body">
-                                <div className="ctw-footer-post-title">{t.title}</div>
-                                <div className="ctw-footer-post-date">July 23, 2023</div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                <div>
-                    <h5 className="ctw-footer-heading">Useful Links</h5>
-                    {[
-                        { label: "Home", path: "/" },
-                        { label: "About Us", path: "/aboutus" },
-                        { label: "Returns", path: "/returns" },
-                        { label: "Terms & Conditions", path: "/terms-and-conditions" },
-                        { label: "Privacy-Policy", path: "/privacy-policy" },
-                        { label: "Contact Us", path: "/contactus" },
-                    ].map((l) => (
-                        <Link key={l.label} to={l.path} className="ctw-underline-link ctw-footer-link">
-                            {l.label}
-                        </Link>
-                    ))}
-                </div>
-
-                <div>
-                    <h5 className="ctw-footer-heading">Social Media</h5>
-                    {["Instagram", "Facebook", "YouTube", "Linkedin", "X.Com"].map((l) => (
-                        <a key={l} href="#home" className="ctw-underline-link ctw-footer-social-link">
-                            {l}
-                        </a>
-                    ))}
-                </div>
-            </div>
-
-            <div className="ctw-footer-bottom">
-                <p className="ctw-footer-copyright">
-                    © 2026 <span className="ctw-footer-brand">Chantallow</span> Theme. All Rights Reserved.
-                </p>
-                <div className="ctw-footer-payments">
-                    <span>We Accept:</span>
-                    <img src={footerImg} alt="Accepted payment methods" />
-                </div>
-            </div>
-        </footer>
+        <SiteFooter />
     );
 }

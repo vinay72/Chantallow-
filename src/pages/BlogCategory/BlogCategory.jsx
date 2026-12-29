@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useMemo } from "react";
+import SiteFooter from "../../components/SiteFooter";
+import { USEFUL_LINKS } from "../../data/footerLinks";
+import footerLogo from "../../assets/logo-footer.avif"; // logo without the empty space on its left
 import { Link } from "react-router-dom";
 import "./BlogCategory.css";
 import { useCachedApi } from "../../api/useCachedApi";
 import { mediaUrl } from "../../api/client";
-import footerImg from "../../assets/footer/footer.png";
-import logo from "../../assets/logo.png";
+import footerImg from "../../assets/footer/footer.avif";
+import logo from "../../assets/logo.avif";
 import Header from "../../components/Header";
 
 /* ------------------------------- SVG icons -------------------------------- */
@@ -48,12 +51,12 @@ const ArrowUp = () => (
 /* Blog post images now point to the public/assets/blogpost-4 folder,
    using the 6 real Chantallow product photos (pic1.jpg – pic6.jpg). */
 const POSTS = [
-  { id: 1, date: "10 Sep 2023", title: "Trendsetter Chronicles: Unveiling the Latest in Fashion", img: "/assets/blogpost-4/pic1.jpg" },
-  { id: 2, date: "10 Sep 2023", title: "Trendsetter Chronicles: Unveiling the Latest in Fashion", img: "/assets/blogpost-4/pic2.jpg" },
-  { id: 3, date: "10 Sep 2023", title: "Trendsetter Chronicles: Unveiling the Latest in Fashion", img: "/assets/blogpost-4/pic3.jpg" },
-  { id: 4, date: "10 Sep 2023", title: "Trendsetter Chronicles: Unveiling the Latest in Fashion", img: "/assets/blogpost-4/pic4.jpg" },
-  { id: 5, date: "10 Sep 2023", title: "Trendsetter Chronicles: Unveiling the Latest in Fashion", img: "/assets/blogpost-4/pic5.jpg" },
-  { id: 6, date: "10 Sep 2023", title: "Trendsetter Chronicles: Unveiling the Latest in Fashion", img: "/assets/blogpost-4/pic6.jpg" },
+  { id: 1, date: "10 Sep 2023", title: "Trendsetter Chronicles: Unveiling the Latest in Fashion", img: "/assets/blogpost-4/pic1.avif" },
+  { id: 2, date: "10 Sep 2023", title: "Trendsetter Chronicles: Unveiling the Latest in Fashion", img: "/assets/blogpost-4/pic2.avif" },
+  { id: 3, date: "10 Sep 2023", title: "Trendsetter Chronicles: Unveiling the Latest in Fashion", img: "/assets/blogpost-4/pic3.avif" },
+  { id: 4, date: "10 Sep 2023", title: "Trendsetter Chronicles: Unveiling the Latest in Fashion", img: "/assets/blogpost-4/pic4.avif" },
+  { id: 5, date: "10 Sep 2023", title: "Trendsetter Chronicles: Unveiling the Latest in Fashion", img: "/assets/blogpost-4/pic5.avif" },
+  { id: 6, date: "10 Sep 2023", title: "Trendsetter Chronicles: Unveiling the Latest in Fashion", img: "/assets/blogpost-4/pic6.avif" },
 ];
 
 const CATEGORIES = [
@@ -64,9 +67,9 @@ const CATEGORIES = [
 ];
 
 const LATEST = [
-  { date: "2 Apr, 2023", title: "Uncovering the Beauty Benefits of Plant-Based Skincare", img: "/assets/blogpost-4/pic1.jpg" },
-  { date: "25 March, 2023", title: "Harness the Power of Plants for Healthy Glowing Skin", img: "/assets/blogpost-4/pic2.jpg" },
-  { date: "7 Dec, 2023", title: "Embrace the Revitalizing Benefits of Plant-Based Product", img: "/assets/blogpost-4/pic3.jpg" },
+  { date: "2 Apr, 2023", title: "Uncovering the Beauty Benefits of Plant-Based Skincare", img: "/assets/blogpost-4/pic1.avif" },
+  { date: "25 March, 2023", title: "Harness the Power of Plants for Healthy Glowing Skin", img: "/assets/blogpost-4/pic2.avif" },
+  { date: "7 Dec, 2023", title: "Embrace the Revitalizing Benefits of Plant-Based Product", img: "/assets/blogpost-4/pic3.avif" },
 ];
 
 const TAGS = ["Mascara", "Cosmetic", "Serum", "Primer", "Makeup", "Contour", "Blush", "Highlighter"];
@@ -89,9 +92,9 @@ function PostLink({ slug, className, children, ...rest }) {
 }
 
 const RECENT_POSTS = [
-  { title: "Hydrated Supple Skin", date: "July 23, 2023", img: "/assets/shop/product/small/1.png" },
-  { title: "Glowing Radiant Skin", date: "July 23, 2023", img: "/assets/shop/product/small/2.png" },
-  { title: "Silky Soft Skin", date: "July 23, 2023", img: "/assets/shop/product/small/3.png" },
+  { title: "Hydrated Supple Skin", date: "July 23, 2023", img: "/assets/shop/product/small/1.avif" },
+  { title: "Glowing Radiant Skin", date: "July 23, 2023", img: "/assets/shop/product/small/2.avif" },
+  { title: "Silky Soft Skin", date: "July 23, 2023", img: "/assets/shop/product/small/3.avif" },
 ];
 
 /* -------------------------------- Sidebar --------------------------------- */
@@ -165,7 +168,7 @@ function Sidebar({ categories, latest, tags, category, tag, onCategory, onTag, o
       </div>
 
       <div className="widget image-box">
-        <div className="dz-media"><img src="/assets/lady3.jpg" alt="Woman applying Chantallow skincare" /></div>
+        <div className="dz-media"><img src="/assets/lady3.avif" alt="Woman applying Chantallow skincare" /></div>
         <div className="dz-info">
           <h4 className="title">Do you Want To Work With Us?</h4>
           <p className="text">Explore exciting opportunities with us. Join our team and be part of the beauty revolution!</p>
@@ -200,92 +203,11 @@ function Sidebar({ categories, latest, tags, category, tag, onCategory, onTag, o
 
 /* --------------------------------- Footer --------------------------------- */
 
-const USEFUL_LINKS = [
-  { label: "Home", href: "#home" },
-  { label: "About Us", href: "#about-us" },
-  { label: "Returns", href: "#returns" },
-  { label: "Terms & Conditions", href: "#terms" },
-  { label: "Privacy-Policy", href: "#privacy" },
-  { label: "FAQ", href: "/faq" },
-  { label: "Contact Us", href: "#contact" },
-];
-
 const SOCIAL_LINKS = ["Instagram", "Facebook", "YouTube", "Linkedin", "X.Com"];
 
 function Footer() {
   return (
-    <footer className="site-footer">
-      <div className="footer-top container">
-        <div>
-          <div className="footer-logo">
-            <img src={logo} alt="Chantallow" className="footer-logo-img" />
-            </div>
-          <p className="footer-contact">
-            <strong>Address :</strong> 000 Wall Street, UK, London
-          </p>
-          <p className="footer-contact">
-            <strong>E-mail :</strong> example@info.com
-          </p>
-          <p className="footer-contact">
-            <strong>Phone :</strong> (000) 000-0000
-          </p>
-          <h6 className="footer-subtitle">Subscribe To Our Newsletter</h6>
-          <form className="footer-newsletter" onSubmit={(event) => event.preventDefault()}>
-            <input type="email" placeholder="Your Email Address" aria-label="Email address" />
-            <button type="submit" aria-label="Subscribe">
-              <ArrowRight size={18} />
-            </button>
-          </form>
-        </div>
-
-        <div>
-          <h5 className="footer-title">Recent Posts</h5>
-          {RECENT_POSTS.map((post) => (
-            <div className="footer-post" key={post.title}>
-              <div className="footer-post-thumb">
-                <img src={post.img} alt={post.title} />
-              </div>
-              <div className="footer-post-body">
-                <div className="footer-post-title">{post.title}</div>
-                <div className="footer-post-date">{post.date}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div>
-          <h5 className="footer-title">Useful Links</h5>
-          <div className="footer-links">
-            {USEFUL_LINKS.map((link) => (
-              <a key={link.label} href={link.href} className="ctw-underline-link">
-                {link.label}
-              </a>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <h5 className="footer-title">Social Media</h5>
-          <div className="footer-links social">
-            {SOCIAL_LINKS.map((network) => (
-              <a key={network} href="#home" className="ctw-underline-link">
-                {network}
-              </a>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="footer-bottom container">
-        <p>
-          © 2026 <span className="footer-copyright-brand">Chantallow</span> Theme. All Rights Reserved.
-        </p>
-        <div className="footer-pay">
-          <span>We Accept:</span>
-          <img src={footerImg} alt="Accepted payment methods" />
-        </div>
-      </div>
-    </footer>
+    <SiteFooter />
   );
 }
 
@@ -312,7 +234,7 @@ export default function BlogCategory() {
             category: p.category,
             tags: p.tags || [],
             date: formatPostDate(p.published_at),
-            img: p.cover_image ? mediaUrl(p.cover_image) : "/assets/blogpost-4/pic1.jpg",
+            img: p.cover_image ? mediaUrl(p.cover_image) : "/assets/blogpost-4/pic1.avif",
           }))
         : POSTS.map((p) => ({ ...p, tags: [] })),
     [data, fromServer]
@@ -342,7 +264,7 @@ export default function BlogCategory() {
 
   const visiblePosts = filtered.slice(0, visibleCount);
   const hasMore = visibleCount < filtered.length;
-  const heading = category || (tag && `#${tag}`) || (search && `“${search}”`) || "All Posts";
+  const heading = category || (tag && `#${tag}`) || (search && `“${search}”`) || "All Blog Posts";
   const headingLabel = category ? "Category:" : tag ? "Tag:" : search ? "Search:" : "Showing:";
 
   return (

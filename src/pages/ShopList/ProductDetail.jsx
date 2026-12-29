@@ -2,18 +2,45 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Ship, PackageCheck } from "lucide-react";
 import "./ProductDetail.css";
-import sealRecycle from "../../assets/a.png";
-import sealNatural from "../../assets/b.png";
-import sealMadeWithLove from "../../assets/c.png";
+import sealRecycle from "../../assets/a.avif";
+import sealNatural from "../../assets/b.avif";
+import sealMadeWithLove from "../../assets/c.avif";
 import SiteFooter from "../../components/SiteFooter";
 import { useShop } from "../../context/ShopContext";
-import { formatPrice, fromServerProduct, getProductMedia, sizeKey, DEFAULT_DIRECTIONS, DEFAULT_DIRECTIONS_NOTE } from "../../data/products";
+import { formatPrice, fromServerProduct, getProductMedia, priceForSize, sizeKey, DEFAULT_DIRECTIONS, DEFAULT_DIRECTIONS_NOTE } from "../../data/products";
 import { api } from "../../api/client";
 import Header from "../../components/Header";
 import ProductReviews, { RatingSummary, useProductReviews } from "../../components/ProductReviews";
+import { useSizeChoice } from "../../data/sizeChoice";
+import { getPageZoom } from "../../utils/pageZoom";
 
 // "Bare Whipped Tallow" -> "bare-whipped-tallow", so older /product/<name> links still find the product
 const slugify = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+
+/* ---------------- Video banner (Olivine Relief) ----------------
+   Full-width cinematic video in its own colours. A soft green gradient rises
+   from the bottom (so the video melts into the page's green), with the product
+   name + breadcrumb small in the bottom-left and a sound button bottom-right. */
+function VideoBanner({ src, title }) {
+  // Just the video on the dark banner green, with the player's own controls.
+  return (
+    <section className="ct-vbanner" aria-label={`${title} video`}>
+      <div className="ct-vbanner__media">
+        <video
+          className="ct-vbanner__video"
+          src={src}
+          controls // YouTube-style player controls: play/pause, timeline, volume, full screen
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+        />
+      </div>
+    </section>
+  );
+}
 
 /* ---- Brand look (matches the original design) ---- */
 const BRAND_GREEN = "#1B4D3E";
@@ -40,7 +67,10 @@ export const PAGE_STYLES = `
   /* Description / Ingredients / Directions — one consistent text style */
   .ct-page .ct-copy-block { margin-bottom: 26px; }
   .ct-page .ct-copy-block h3 {
-    font-size: 15px; font-weight: 600; color: #2D2E2F; margin: 0 0 6px;
+    font-size: 15px; font-weight: 700; color: #2D2E2F; margin: 0 0 6px;
+    /* only the regular font weight is loaded and index.css turns off synthetic
+       bold, so let the browser draw the bold for these headings */
+    font-synthesis: weight;
   }
   .ct-page .ct-copy-block p {
     font-size: 15px; line-height: 1.7; color: #5A5A52; margin: 0;
@@ -263,10 +293,16 @@ export default function ProductDetail() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [slug]);
 
-  // the cart's size is the product's own size from the admin panel
+  // the size picked on the shop card (or here) is shared state (data/sizeChoice.js);
+  // with no choice yet, the product's own size (4 oz) is shown
+  const [sizeChoice, setSizeChoice] = useSizeChoice(product?.id);
   useEffect(() => {
-    if (product) setSelectedSize(sizeKey(product.size));
-  }, [product]);
+    if (!product) return;
+    const valid = sizeChoice === sizeKey(product.size) || (sizeChoice === "2oz" && product.cardImage2oz);
+    setSelectedSize(valid ? sizeChoice : sizeKey(product.size));
+    setActiveImage(0);
+  }, [product, sizeChoice]);
+
 
   useEffect(() => {
     const prev = document.documentElement.style.scrollBehavior;
@@ -307,9 +343,12 @@ export default function ProductDetail() {
         return;
       }
 
-      const rawShift = HEADER_OFFSET - wrapperRect.top;
+      // Rects are in screen px; on large screens the page is zoomed (utils/pageZoom),
+      // so convert the header offset to screen px and the final shift back to CSS px.
+      const z = getPageZoom();
+      const rawShift = HEADER_OFFSET * z - wrapperRect.top;
       const shift = Math.min(Math.max(rawShift, 0), maxShift);
-      inner.style.transform = `translate3d(0, ${shift}px, 0)`;
+      inner.style.transform = `translate3d(0, ${shift / z}px, 0)`;
     };
 
     let ticking = false;
@@ -359,9 +398,14 @@ export default function ProductDetail() {
   const descriptionParas = String(product.description || "").split(/\n\s*\n/).filter(Boolean);
   const directions = product.directions || DEFAULT_DIRECTIONS;
   const directionsNote = product.directions ? null : DEFAULT_DIRECTIONS_NOTE;
-  // Front (the admin cover) → back labels (ingredients, description) → 360° turn.
+  // Front (the admin cover) → back labels (ingredients, description).
   // A product with no back-label photos falls back to its admin gallery photos.
-  const cover = product.cardImage;
+  // the selected size's jar photo is the main photo (2 oz has its own photo)
+  const baseSize = sizeKey(product.size);
+  const showing2oz = selectedSize === "2oz" && Boolean(product.cardImage2oz) && baseSize !== "2oz";
+  const sizeOptions = [{ value: baseSize, label: product.size || "4 oz" }];
+  if (product.cardImage2oz && baseSize !== "2oz") sizeOptions.push({ value: "2oz", label: "2 oz" });
+  const cover = showing2oz ? product.cardImage2oz : product.cardImage;
   const media = getProductMedia(product.name);
   const backs = [
     media.ingredients && { role: "ingredients", label: "Ingredients", type: "image", src: media.ingredients },
@@ -371,17 +415,18 @@ export default function ProductDetail() {
     ? backs
     : product.gallery.filter((src) => src !== cover).map((src, i) => ({ role: `photo-${i}`, label: `Photo ${i + 2}`, type: "image", src }));
   const views = [
+    // front photo: the 2 oz jar when 2 oz was picked on the shop card, else the 4 oz jar;
+    // the back-label photos (2nd, 3rd) stay the same either way
     { role: "front", label: "Front", type: "image", src: cover },
-    ...extras,
-    media.spin
-      ? { role: "spin", label: "360°", ...media.spin }
-      : { role: "spin", label: "360°", type: "turntable", front: cover, back: backs[0]?.src || extras[0]?.src || cover },
+    ...extras.filter((v) => v.src !== product.cardImage2oz && v.src !== product.cardImage),
   ];
   const safeIndex = Math.min(activeImage, Math.max(0, views.length - 1));
   const current = views[safeIndex] || { role: "photo-0", label: "Photo", type: "image", src: cover };
   const related = (catalogue || []).filter((p) => p.id !== product.id).slice(0, 4);
-  const lineTotal = product.price * quantity;
-  const lineSavings = Math.max(0, (product.oldPrice || product.price) - product.price) * quantity;
+  // price of the selected jar size (2 oz / 4 oz)
+  const sized = priceForSize(product, selectedSize);
+  const lineTotal = sized.price * quantity;
+  const lineSavings = Math.max(0, (sized.oldPrice || sized.price) - sized.price) * quantity;
 
   const handleAddToCart = () => {
     if (addToCart(product.id, quantity, selectedSize, product)) navigate("/cart");
@@ -396,34 +441,37 @@ export default function ProductDetail() {
       <style>{PAGE_STYLES}</style>
       <Header />
 
-      {/* ---------------- Banner ---------------- */}
-      <div className="ct-banner">
-        <div className="ct-banner__inner">
-          <h1>{product.name}</h1>
-          <nav aria-label="Breadcrumb" className="ct-breadcrumb">
-            <Link to="/">Home</Link>
-            <span aria-hidden="true">◆</span>
-            <span>{product.name}</span>
-          </nav>
+      {/* ---------------- Banner ----------------
+          Every product shows the banner video saved in Admin → Products → Banner video
+          (VideoBanner above); a product without one falls back to
+          the plain green banner. */}
+      {product.bannerVideo ? (
+        <VideoBanner src={product.bannerVideo} title={product.name} />
+      ) : (
+        <div className="ct-banner">
+          <div className="ct-banner__inner">
+            <h1>{product.name}</h1>
+            <nav aria-label="Breadcrumb" className="ct-breadcrumb">
+              <Link to="/">Home</Link>
+              <span aria-hidden="true">◆</span>
+              <span>{product.name}</span>
+            </nav>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ---------------- Product Detail ---------------- */}
       <main className="ct-container ct-product">
         <section className="ct-gallery" aria-label="Product images" ref={galleryWrapperRef}>
           <div className="ct-gallery__main" ref={galleryInnerRef}>
             <div className="ct-stage">
-              {current.role === "spin" ? (
-                <Spin360 view={current} poster={cover} alt={`${product.name} 360° view`} />
-              ) : (
-                <img
-                  className="ct-stage__media"
-                  src={current.src}
-                  alt={`${product.name} — ${current.label}`}
-                  decoding="async"
-                  fetchpriority={safeIndex === 0 ? "high" : "auto"}
-                />
-              )}
+              <img
+                className="ct-stage__media"
+                src={current.src}
+                alt={`${product.name} — ${current.label}`}
+                decoding="async"
+                fetchpriority={safeIndex === 0 ? "high" : "auto"}
+              />
             </div>
 
             {views.length > 1 && (
@@ -438,11 +486,9 @@ export default function ProductDetail() {
                     aria-pressed={i === safeIndex}
                     title={v.label}
                     style={{
-                      backgroundImage: `url(${v.type === "frames" ? v.frames[0] : v.type === "video" || v.type === "turntable" ? cover : v.src})`,
+                      backgroundImage: `url(${v.src})`,
                     }}
-                  >
-                    {v.role === "spin" && <span className="ct-gallery__thumb-tag">360°</span>}
-                  </button>
+                  />
                 ))}
               </div>
             )}
@@ -491,8 +537,19 @@ export default function ProductDetail() {
           {product.size && (
             <fieldset className="ct-size">
               <legend className="ct-label">Size</legend>
-              <div className="ct-size__options">
-                <span className="ct-size__option is-selected">{product.size}</span>
+              <div className="ct-size__options" role="radiogroup" aria-label="Size">
+                {sizeOptions.map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selectedSize === o.value}
+                    className={`ct-size__option${selectedSize === o.value ? " is-selected" : ""}`}
+                    onClick={() => setSizeChoice(o.value)}
+                  >
+                    {o.label}
+                  </button>
+                ))}
               </div>
             </fieldset>
           )}
@@ -500,8 +557,8 @@ export default function ProductDetail() {
           <div className="ct-price-row">
             <span className="ct-label">Price</span>
             <div className="ct-price">
-              <span className="ct-price__current">{formatPrice(product.price)}</span>
-              {product.oldPrice != null && <del className="ct-price__old">{formatPrice(product.oldPrice)}</del>}
+              <span className="ct-price__current">{formatPrice(sized.price)}</span>
+              {sized.oldPrice != null && <del className="ct-price__old">{formatPrice(sized.oldPrice)}</del>}
             </div>
           </div>
           {!product.inStock && <p className="ct-copy-note">Out of stock</p>}
@@ -608,145 +665,6 @@ export default function ProductDetail() {
 
       <SiteFooter />
       <ScrollTopButton />
-    </div>
-  );
-}
-
-/* ---------------- 360° view ----------------
-   Works with: a video (.mp4/.webm) that rotates the jar, a .gif,
-   or a folder of frames (drag left/right to turn the jar). */
-function Spin360({ view, poster, alt }) {
-  if (view.type === "turntable") return <Turntable front={view.front} back={view.back} alt={alt} />;
-  if (view.type === "frames") return <SpinFrames frames={view.frames} alt={alt} />;
-  if (view.type === "video") {
-    return (
-      <>
-        <video className="ct-stage__media" src={view.src} poster={poster} autoPlay muted loop playsInline />
-        <span className="ct-stage__hint">360° view</span>
-      </>
-    );
-  }
-  return (
-    <>
-      <img className="ct-stage__media" src={view.src} alt={alt} decoding="async" />
-      <span className="ct-stage__hint">360° view</span>
-    </>
-  );
-}
-
-/* 360° made from the front photo: the jar turns all the way round, showing the
-   front label and then the back (ingredients) label. Spins by itself; drag to turn it. */
-function Turntable({ front, back, alt }) {
-  const [angle, setAngle] = useState(0);
-  const auto = useRef(true);
-  const drag = useRef(null);
-
-  useEffect(() => {
-    let raf;
-    let last = performance.now();
-    const tick = (now) => {
-      if (auto.current) setAngle((a) => (a + (now - last) * 0.045) % 360); // ~8s per turn
-      last = now;
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  const onDown = (e) => {
-    auto.current = false;
-    drag.current = { x: e.clientX, start: angle };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const onMove = (e) => {
-    if (!drag.current) return;
-    setAngle(drag.current.start + (e.clientX - drag.current.x) * 0.6);
-  };
-  const onUp = () => {
-    drag.current = null;
-  };
-
-  const face = {
-    position: "absolute",
-    inset: 0,
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-    backfaceVisibility: "hidden",
-    WebkitBackfaceVisibility: "hidden",
-    userSelect: "none",
-  };
-
-  return (
-    <div
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      style={{ width: "100%", height: "100%", perspective: 1400, cursor: "grab", touchAction: "pan-y" }}
-    >
-      <div
-        style={{
-          position: "relative",
-          width: "100%",
-          height: "100%",
-          transformStyle: "preserve-3d",
-          transform: `rotateY(${angle}deg)`,
-        }}
-      >
-        <img src={front} alt={alt} draggable={false} style={face} />
-        <img src={back} alt="" aria-hidden="true" draggable={false} style={{ ...face, transform: "rotateY(180deg)" }} />
-      </div>
-      <span className="ct-stage__hint">⟲ 360° — drag to turn</span>
-    </div>
-  );
-}
-
-function SpinFrames({ frames, alt }) {
-  const [index, setIndex] = useState(0);
-  const [auto, setAuto] = useState(true);
-  const drag = useRef(null);
-  const n = frames.length;
-
-  // preload every frame so turning is smooth
-  useEffect(() => {
-    frames.forEach((src) => {
-      const img = new Image();
-      img.src = src;
-    });
-  }, [frames]);
-
-  // slow automatic spin until the visitor grabs it
-  useEffect(() => {
-    if (!auto) return undefined;
-    const t = setInterval(() => setIndex((i) => (i + 1) % n), 100);
-    return () => clearInterval(t);
-  }, [auto, n]);
-
-  const onDown = (e) => {
-    setAuto(false);
-    drag.current = { x: e.clientX, start: index };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const onMove = (e) => {
-    if (!drag.current) return;
-    const steps = Math.round((e.clientX - drag.current.x) / 8);
-    setIndex((((drag.current.start - steps) % n) + n) % n);
-  };
-  const onUp = () => {
-    drag.current = null;
-  };
-
-  return (
-    <div
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      style={{ width: "100%", height: "100%", cursor: "grab", touchAction: "pan-y" }}
-    >
-      <img className="ct-stage__media" src={frames[index]} alt={alt} draggable={false} />
-      <span className="ct-stage__hint">⟲ Drag to rotate 360°</span>
     </div>
   );
 }

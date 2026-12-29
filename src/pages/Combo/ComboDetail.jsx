@@ -14,6 +14,21 @@ import { formatPrice, fromServerCombo } from "../../data/products";
 import ProductReviews, { useProductReviews } from "../../components/ProductReviews";
 import "./ComboDetail.css";
 
+// "Amethyst Relief (4oz) + Jasper Revive (2oz)" -> the "(4oz)" / "(2oz)" parts in
+// small lowercase, so the uppercase title doesn't shout "(4OZ)".
+function withSmallSizes(name = "") {
+  return String(name)
+    .split(/(\(\s*\d+(?:\.\d+)?\s*oz\s*\))/i)
+    .map((part, i) => (i % 2 ? <span key={i} className="cb-oz">{part.replace(/\s+/g, "").toLowerCase()}</span> : part));
+}
+
+// "A Chantallow duo: a 4 oz …" -> "A Chantallow Duo: A 4oz …" (capital D, capital A after the
+// colon, and sizes written without a space: 4oz, 2oz)
+const duoCase = (text = "") =>
+  String(text)
+    .replace(/^(\s*A Chantallow )duo:\s*a\b/i, "$1Duo: A")
+    .replace(/(\d)\s+oz\b/gi, "$1oz");
+
 export default function ComboDetail() {
   const { id } = useParams();
   const { addToCart, toggleWishlist, isInWishlist, showToast } = useShop();
@@ -90,13 +105,13 @@ export default function ComboDetail() {
             </div>
 
             <div className="cb-info">
-              <h2 className="cb-name">{combo.name}</h2>
+              <h2 className="cb-name">{withSmallSizes(combo.name)}</h2>
               <div className="cb-price">
                 <span>{formatPrice(combo.price)}</span>
                 {combo.compareAtPrice != null && <del>{formatPrice(combo.compareAtPrice)}</del>}
               </div>
 
-              {combo.description && <p className="cb-desc">{combo.description}</p>}
+              {combo.description && <p className="cb-desc">{duoCase(combo.description)}</p>}
 
               <h3 className="cb-subtitle">What's inside</h3>
               <ul className="cb-items">

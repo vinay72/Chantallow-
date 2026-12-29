@@ -5,20 +5,24 @@
 
 /* --------------------------------- Hero --------------------------------- */
 
-.ctw-hero { min-height: 780px; }
-
+/* No fixed min-height: the hero is as tall as its content, so there's no empty band under the header */
 .ctw-hero-grid {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
-  min-height: 780px;
+  padding: 0 0 40px;
 }
+/* Copy column is centred on the same axis as the portrait, and its spacing is
+   kept tight so the block spans roughly the portrait's height */
 .ctw-hero-copy {
   flex: 1 1 0;
   min-width: 0;
   padding: 0 40px 0 150px;
   text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .ctw-hero-media {
   flex: 0.9 1 0;
@@ -29,38 +33,139 @@
   align-items: center;
   justify-content: center;
 }
+/* Desktop: portrait sits a little higher than the copy (copy nudged down instead of
+   lifting the portrait, which would clip it against the header) */
+@media (min-width: 1025px) {
+  .ctw-hero-grid .ctw-hero-copy { padding-top: 60px; }
+}
 .ctw-hero-text {
   font-size: 24px;
   line-height: 1.5;
   max-width: 460px;
-  margin: 0 0 35px;
+  margin: 0 0 24px;
 }
-.ctw-hero-cta { margin-bottom: 90px; }
+.ctw-hero-text-row {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}
+/* Wide enough for the subtitle to sit on three balanced lines on desktop */
+.ctw-hero-text-row .ctw-hero-text {
+  flex: 0 0 580px;
+  max-width: 580px;
+  font-size: 22px;
+  text-wrap: balance;
+  text-align: justify;
+  text-align-last: justify; /* stretch the last line too, so all three are flush both sides */
+}
+.ctw-hero-leaf {
+  flex: 0 0 auto;
+  width: 110px;
+  margin-bottom: 24px; /* match the paragraph's bottom margin so it centres on the text */
+  pointer-events: none;
+}
+/* Smaller laptops: pull the leaf in so it doesn't slip behind the portrait */
+@media (max-width: 1366px) {
+  .ctw-hero-text-row { gap: 16px; }
+  .ctw-hero-leaf { width: 80px; }
+}
+/* Below this the leaf would collide with the portrait */
+@media (max-width: 1180px) {
+  .ctw-hero-leaf { display: none; }
+}
+/* Tablet / phone: the copy is full width, so let the paragraph flow normally */
+@media (max-width: 1024px) {
+  .ctw-hero-text-row .ctw-hero-text { flex: 1 1 auto; max-width: 100%; font-size: 20px; text-align-last: auto; }
+}
+.ctw-hero-cta { margin-bottom: 40px; align-self: flex-start; }
 .ctw-hero-minis {
   display: flex;
   flex-wrap: wrap;
   gap: 32px 40px;
   align-items: center;
 }
+/* Desktop: keep both cards on one row (the long one-line tagline widens the first card) */
+@media (min-width: 1181px) {
+  .ctw-hero-minis { flex-wrap: nowrap; }
+}
+.ctw-hero-mini {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  flex-shrink: 0;
+}
+.ctw-hero-mini-tagline {
+  margin: 14px 0 0;
+  font-family: Marcellus, sans-serif;
+  font-size: 14px;
+  line-height: 1.8;
+  letter-spacing: 0.3px;
+  color: #2D2E2F;
+  text-align: left;
+  white-space: nowrap; /* always one line; the card widens to fit it */
+}
+/* Shrinks to the longer line, then stretches each line to that width so both are flush left and right */
+.ctw-hero-mini-tagline-justified {
+  display: inline-block;
+  white-space: pre-line;
+  text-align: justify;
+  text-align-last: justify;
+}
 .ctw-hero-rail { width: 20%; }
 
 /* ---------------------------- Mission strip ---------------------------- */
 
-.ctw-mission { padding: 64px 24px; }
-.ctw-mission-inner { padding: 80px 24px; }
-.ctw-mission-title { font-size: 32px; }
+/* Top space trimmed to 40px in total above the "We Bridge The Gap" heading (was 64px + 80px) */
+.ctw-mission { padding: 40px 24px 64px; }
+.ctw-mission-inner { padding: 0 24px 80px; }
+/* Starts at the first circle's left edge: circles are nudged left by 6% of a
+   column's width (marginLeft: -6% in Home.jsx), so the title is shifted the same */
+.ctw-mission-title {
+  font-size: 32px;
+  margin-left: calc((100% - 144px) / 4 * -0.06);
+}
 .ctw-mission-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 60px 48px; /* rows further apart to fit the tagline + ingredients under each jar */
 }
-.ctw-mission-grid > * { flex: 0 0 calc((100% - 60px) / 4); min-width: 0; }
+.ctw-mission-grid > * { flex: 0 0 calc((100% - 144px) / 4); min-width: 0; } /* 3 column gaps */
 .ctw-mission-name { font-size: 22px; }
+/* Tagline + key ingredients under a jar */
+.ctw-mission-details {
+  margin-top: 12px;
+  font-family: Marcellus, sans-serif;
+  color: #2D2E2F;
+  text-align: left;
+}
+.ctw-mission-tagline {
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.ctw-mission-label {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  /* Marcellus has no bold weight, so thicken it with a hairline stroke */
+  -webkit-text-stroke: 0.7px currentColor;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #41705B;
+  text-align: left;
+}
+/* Jar grid + Best Sellers: reserve 3 tagline lines so every "KEY INGREDIENTS" heading sits on the same row */
+.ctw-best-details .ctw-mission-tagline { min-height: calc(1.6em * 3); }
+.ctw-mission-ingredients {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
 
 /* ------------------------------ Duos grid ------------------------------ */
 
 .ctw-duos { padding: 80px 24px; }
-.ctw-duos-title { font-size: clamp(30px, 4.5vw, 65px); }
+.ctw-duos-title { font-size: clamp(30px, calc(4.5vw / var(--zoom, 1)), 65px); }
 
 /* Desktop: 3 masonry columns, middle one offset down.
    Tablet & phone: the column wrappers dissolve (display: contents) and the
@@ -79,6 +184,14 @@
   gap: 24px;
 }
 .ctw-duos-col--offset { margin-top: 48px; }
+/* Desktop: match the "We Bridge The Gap" grid exactly: same 1200px box and 24px side
+   padding, then the same left nudge as its circles (6% of one of its 4 columns), so the
+   first/last combo cards line up with the first/last circles. translateX's % is the
+   grid's own width, which equals the mission grid's width. */
+@media (min-width: 1025px) {
+  .ctw-duos-inner { padding: 0 24px; }
+  .ctw-duos-grid { transform: translateX(calc((100% - 144px) / 4 * -0.06)); }
+}
 
 /* Best sellers picked in the admin use ordinary product photos (jar on white).
    This draws the arched scene the built-in photos have baked in: slate backdrop,
@@ -194,6 +307,25 @@ a:focus-visible .ctw-best-jar {
 }
 .ctw-care-copy { text-align: right; color: #3A2C22; }
 
+/* Tablet / phone version of the banner (shown below 1024px via .show-below-md):
+   the whole picture, nothing cropped */
+.ctw-care-mobile { background: #E9DCC9; }
+.ctw-care-mobile-pic { position: relative; width: 100%; }
+.ctw-care-mobile-pic > img { display: block; width: 100%; height: auto; }
+/* same spot as on the desktop banner, between the man and the heading */
+/* phones: same spot and size (relative to the picture) as the desktop banner,
+   in front of the man's face: 54% across / 50% down the trimmed picture, and
+   11.9% of its width (the desktop badge's share of the picture) */
+.ctw-care-mobile-badge {
+  position: absolute;
+  left: 54.3%;
+  top: 50%;
+  width: 11.9%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+}
+.ctw-care-mobile-badge .ctw-explore-badge { left: 0 !important; }
+
 /* ------------------------------ Best sellers ------------------------------ */
 
 .ctw-best { padding: 50px 0 70px; }
@@ -223,7 +355,74 @@ a:focus-visible .ctw-best-jar {
   align-items: center;
 }
 .ctw-similar-main { flex: 1.3 1 0; min-width: 0; }
-.ctw-similar-portrait { flex: 0.9 1 0; min-width: 0; }
+/* Pinned to the top so the taller cards (tagline + ingredients) don't push the photo down */
+/* Nudged down so the Taluma tagline lines up with the cards' "Up To 10% Off / $0.00" row */
+/* Desktop: the heading + cards column sits at the top (it used to be centred against
+   the taller photo column, which left ~166px of empty space above "Nourish Your Skin").
+   The photo column moves up by the same amount (was margin-top: 159px), so Taluma stays
+   lined up with the cards. The gap varied slightly with width (166px at 1536, 175px at
+   1280), hence the vw term; /--zoom keeps it right on zoomed large screens. */
+@media (min-width: 1025px) {
+  .ctw-similar-main { align-self: flex-start; }
+  .ctw-similar-grid .ctw-similar-portrait { margin-top: calc(3.79vw / var(--zoom, 1) - 64.3px); }
+}
+.ctw-similar-portrait { flex: 0.9 1 0; min-width: 0; align-self: flex-start; margin-top: 159px;
+  /* the cards are centred against this column, so cancel the extra 15px from the nudge
+     above to keep its total height (and the cards' position) unchanged */
+  /* +15px makes up for the tighter gaps in .ctw-portrait-details below, keeping the
+     column the same height so the cards don't move */
+  /* Tuned so the column keeps its height (and the cards centred on it stay put) after
+     the Taluma text was resized to match the cards: reserved 2nd tagline line (+),
+     14px ingredients and 15px description (-) */
+  margin-bottom: 27px; }
+/* Taluma details under the man's photo: same width as the photo, larger text */
+.ctw-portrait-details { width: 92%; margin-top: 24px;
+  /* "Taluma Hair Care" level with the card names (e.g. "Obsidian Infusion"). Relative
+     positioning moves it without changing the column height, so the cards stay put. */
+  position: relative; top: 30px; }
+/* Tighter gaps under the title so "KEY INGREDIENTS" lines up with the cards' headings */
+.ctw-portrait-details .ctw-similar-name { margin-bottom: 4px !important; }
+/* Same size and gaps as the card taglines beside it (15px, 14px below). margin-top lines
+   it up with the cards' taglines; the 2-line min-height matches their two lines so
+   "KEY INGREDIENTS" sits on the same row. */
+.ctw-portrait-details .ctw-mission-tagline { margin-top: 13px; min-height: calc(1.6em * 2); }
+/* Description: same size and gap as the card descriptions (.ctw-similar-about) */
+.ctw-portrait-details .ctw-portrait-about { margin-top: 16px; font-size: 15px; }
+/* Ingredients use the cards' 14px (base .ctw-mission-ingredients) */
+/* "Up To 10% Off" + price above the Taluma name, laid out like the cards' row: the label
+   sits right on top of the name, the price is top-aligned with the label on the right.
+   Absolutely placed, so it adds no height to the column. */
+.ctw-portrait-sale-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  text-align: left;
+}
+.ctw-portrait-sale-price {
+  position: absolute;
+  top: 0;
+  right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.ctw-portrait-buy { height: 0; } /* button hangs into the section's bottom padding */
+/* Longer product description under Key Ingredients in a "similar products" card.
+   Desktop: the wrapper has no height, so the text hangs below without moving anything */
+.ctw-similar-about-wrap { height: 0; }
+.ctw-similar-about {
+  /* padding, not margin: a top margin would collapse out of the zero-height wrapper
+     and still make the cards column 16px taller (shifting Taluma ~8px) */
+  margin: 0;
+  padding-top: 16px;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.ctw-portrait-about {
+  margin: 16px 0 0;
+  font-size: 16px;
+  line-height: 1.7;
+}
 .ctw-similar-cards {
   display: flex;
   flex-wrap: wrap;
@@ -271,11 +470,55 @@ a:focus-visible .ctw-best-jar {
 
 /* ------------------------------ Furkind pets ------------------------------ */
 
-.ctw-furkind { padding: 100px 24px 120px; }
-.ctw-furkind-scene { padding-top: 12%; }
+/* Top space trimmed: the jars (the highest element) now sit ~40px below the section top.
+   The scene's top padding is exactly the room the jars need above the grass image:
+   8.9% of its width, capped at 107px once it reaches its 1200px max. (Was 100px + 12%.) */
+.ctw-furkind { padding: 40px 24px 120px; }
+.ctw-furkind-scene { padding-top: min(8.9%, 107px); }
 .ctw-furkind-pet { width: 24%; }
 .ctw-furkind-jars { width: 30%; }
 .ctw-furkind-text { font-size: 17px; }
+
+/* Benefits list between the first and second Furkind paragraphs */
+.ctw-furkind-benefits {
+  list-style: none;
+  margin: 32px 0;
+  padding: 0;
+  text-align: left;
+}
+.ctw-furkind-benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 20px 0;
+  border-bottom: 1px solid rgba(15, 61, 46, 0.12);
+}
+.ctw-furkind-benefits li:first-child { padding-top: 0; }
+.ctw-furkind-benefits img {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+  border-radius: 14px;
+  object-fit: cover;
+  display: block;
+}
+.ctw-furkind-benefits h4 {
+  margin: 4px 0 6px;
+  font-family: Lufga, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: #1C1C1A;
+}
+.ctw-furkind-benefits p {
+  margin: 0;
+  font-family: Lufga, sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #5A5A52;
+}
+@media (max-width: 600px) {
+  .ctw-furkind-benefits img { width: 72px; height: 72px; }
+}
 
 /* ----------------------------- Featured offers ----------------------------- */
 
@@ -287,7 +530,7 @@ a:focus-visible .ctw-best-jar {
   gap: 16px;
   margin-bottom: 28px;
 }
-.ctw-offers-title { font-size: clamp(30px, 3.8vw, 55px); }
+.ctw-offers-title { font-size: clamp(30px, calc(3.8vw / var(--zoom, 1)), 55px); }
 .ctw-offer-card {
   flex: 0 0 640px;
   padding: 0 56px 0 0;
@@ -315,15 +558,21 @@ a:focus-visible .ctw-best-jar {
   flex: 0.95 1 0;
   min-width: 0;
   align-self: flex-start;
-  padding: 48px 24px 0;
+  padding: 0 24px; /* sit the jar photo and its text close to the top of the section */
+  margin-top: -8px; /* the photo has blank space along its top, so let it ride up into it */
 }
 /* centred in the visible part of the photo (the wave trims the right ~12%),
    nudged left of true-center and up toward the top so it clears the man's arm */
 .ctw-shortlist-copy {
   top: 4%;
-  left: 6%;
-  right: 34%;
-  text-align: center !important;
+  left: calc(5% + 45px);
+  right: 12%; /* wider so the ingredients + description sit on fewer, fuller lines */
+  text-align: left !important;
+}
+/* Desktop: the heading only breaks where its text has a line break (after
+   "Eases Tension"), never in the middle of a line */
+@media (min-width: 1025px) {
+  .ctw-shortlist-heading { white-space: nowrap; }
 }
 
 /* ------------------------------- Quick view ------------------------------- */
@@ -334,7 +583,7 @@ a:focus-visible .ctw-best-jar {
 }
 .ctw-qv > * { flex: 1 1 0; min-width: 0; }
 .ctw-qv-media { padding: 40px 30px; }
-.ctw-qv-media img { max-height: 62vh; }
+.ctw-qv-media img { max-height: calc(62vh / var(--zoom, 1)); }
 .ctw-qv-body { padding: 44px 44px 32px; }
 .ctw-qv-title { font-size: 38px; }
 .ctw-qv-title.is-long { font-size: 32px; }
@@ -360,16 +609,18 @@ a:focus-visible .ctw-best-jar {
   .ctw-saving-grid > *,
   .ctw-shortlist-grid > * { flex: 0 0 auto; }
 
-  /* Hero: single column, no portrait / side rail */
+  /* Hero: single column, portrait under the copy, no side rail */
   .ctw-hero,
   .ctw-hero-grid { min-height: 0; }
   .ctw-hero-grid { flex-direction: column; align-items: stretch; }
   .ctw-hero-copy { padding: 72px 24px 64px; }
-  .ctw-hero-media { display: none; }
+  .ctw-hero-media { padding: 0 24px 64px; }
   .ctw-hero-cta { margin-bottom: 56px; }
 
   .ctw-mission-inner { padding: 48px 0; }
-  .ctw-mission-grid > * { flex-basis: calc((100% - 20px) / 2); }
+  .ctw-mission-grid { column-gap: 32px; }
+  .ctw-mission-grid > * { flex-basis: calc((100% - 32px) / 2); }
+  .ctw-mission-title { margin-left: calc((100% - 32px) / 2 * -0.06); }
 
   .ctw-duos { padding: 64px 24px; }
   .ctw-duos-grid { flex-wrap: wrap; }
@@ -386,17 +637,37 @@ a:focus-visible .ctw-best-jar {
   .ctw-best-grid { gap: 32px; padding-right: 0; }
   .ctw-best-portrait { display: none; }
   .ctw-best-list > * { flex-basis: calc((100% - 24px) / 2); }
+  /* tablet / phone: photo fills its column (no left nudge, so no empty strip on the right)
+     and long names wrap instead of running into the next card */
+  .ctw-best-photo { margin-left: 0 !important; }
+  .ctw-best-name { white-space: normal !important; }
 
   .ctw-similar-grid { flex-direction: column; align-items: stretch; }
   .ctw-similar-portrait img { width: 100% !important; max-width: 520px; margin: 0 auto; }
+  .ctw-portrait-details { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; top: 0; }
+  .ctw-similar-portrait { margin-top: 0; margin-bottom: 0; } /* stacked layout: no nudge needed */
+  .ctw-portrait-buy { height: auto; }
+  .ctw-similar-about-wrap { height: auto; } /* stacked layout: takes up its space normally */
+  .ctw-portrait-sale-row { position: static; } /* stacked: sits in the flow above the name */
 
   .ctw-saving-grid { flex-direction: column; }
   .ctw-saving-banner { min-height: 360px; margin-right: -24px; margin-left: -24px; }
 
   .ctw-furkind { padding: 72px 24px 88px; }
   .ctw-furkind-scene { padding-top: 22%; }
-  .ctw-furkind-pet { width: 32%; }
-  .ctw-furkind-jars { width: 40%; }
+  /* Tablet / phone: the grass island is only ~68% of its image, so the scene is
+     enlarged to 140% and slid left until the island (centred at 42.4% of the
+     image) sits in the middle of the screen and fills its width. Dog left, jars in
+     the middle of the grass, puppy + kitten right — none covering another. */
+  .ctw-furkind-island {
+    --furkind-shift: 0%;
+    width: 140%;
+    max-width: none !important;
+    margin-left: -9.4% !important;
+  }
+  .ctw-furkind-dog { left: 13% !important; width: 21%; }
+  .ctw-furkind-jars { left: 42.4% !important; width: 27%; bottom: 40% !important; }
+  .ctw-furkind-cat { right: 23% !important; width: 21%; }
 
   .ctw-offer-card { flex-basis: 480px; padding-right: 40px; }
   .ctw-offer-name { font-size: 30px; }
@@ -409,8 +680,37 @@ a:focus-visible .ctw-best-jar {
     margin-left: 0;
     clip-path: none;
   }
-  .ctw-shortlist-product { padding: 48px 24px 64px; }
-  .ctw-shortlist-copy { top: 48px; left: 24px; right: 24px; }
+  .ctw-shortlist-product { padding: 48px 24px 64px; margin-top: 0; }
+  /* In the normal flow here so the banner grows to fit the longer text instead of cutting it off */
+  /* Taller than the photo's own shape (1335 x 1175). Only the empty left ~19% of the
+     photo is trimmed, so both the jar (~20–37% across) and the man's face (top right,
+     ~81–99% across) stay in view. All the text sits on top, sized from the screen width */
+  .ctw-shortlist-banner { min-height: 0 !important; aspect-ratio: 1081 / 1175; }
+  .ctw-shortlist-photo { object-position: right center !important; }
+  .ctw-shortlist-copy {
+    position: absolute !important;
+    inset: 0 !important;
+    padding: 4.5% 5%;
+    justify-content: flex-start;
+  }
+  .ctw-shortlist-heading {
+    font-size: 5vw !important;
+    line-height: 1.2 !important;
+    margin: 0 0 1.6vw !important;
+  }
+  .ctw-shortlist-product-name { font-size: 4.6vw !important; margin: 0 0 .6vw !important; }
+  .ctw-shortlist-label {
+    font-size: 3.2vw !important;
+    letter-spacing: .1em !important;
+    margin: 0 0 .8vw !important;
+    -webkit-text-stroke: 0.3px currentColor !important;
+  }
+  .ctw-shortlist-text {
+    font-size: 3.1vw !important;
+    line-height: 1.45 !important;
+    -webkit-text-stroke: 0.3px currentColor !important;
+  }
+  .ctw-shortlist-text + .ctw-shortlist-text { margin-top: 1.6vw !important; }
   .ctw-br-desktop { display: none; }
 
 }
@@ -433,6 +733,7 @@ a:focus-visible .ctw-best-jar {
 @media (max-width: 640px) {
   .ctw-hero-text { font-size: 20px; }
   .ctw-hero-minis { gap: 24px; }
+  .ctw-hero-mini-tagline { white-space: normal; } /* phones: too narrow for one line */
 
   .ctw-mission { padding: 40px 16px; }
   .ctw-mission-title { font-size: 24px; margin-bottom: 36px !important; }
@@ -449,13 +750,21 @@ a:focus-visible .ctw-best-jar {
   .ctw-similar-price { font-size: 22px; }
 
   .ctw-saving { padding: 48px 16px 56px; }
+  /* narrow cards: name + subtitle on top, price underneath (side by side they overlapped) */
+  .ctw-saving-info { flex-direction: column; padding: 12px 12px !important; gap: 6px !important; }
+  .ctw-saving-info h6 { font-size: 17px !important; overflow-wrap: anywhere; }
+  .ctw-saving-info span { font-size: 15px !important; min-height: 0 !important; }
+  .ctw-saving-price { text-align: left !important; display: flex; align-items: baseline; gap: 8px; }
+  .ctw-saving-price > div { margin-bottom: 0 !important; font-size: 17px !important; }
   .ctw-saving-banner { margin-right: -16px; margin-left: -16px; }
+  /* tattoo cards: less white padding, so the green box (and its text) gets the card's full width */
+  .ctw-saving-card { padding: 12px 8px 8px !important; }
   .ctw-sale-star { top: -24px; right: -10px; width: 84px; height: 84px; font-size: 15px; }
 
   .ctw-furkind { padding: 56px 16px 64px; }
   .ctw-furkind-text { font-size: 15px; text-align: left !important; }
 
-  .ctw-offer-card { flex-basis: 86vw; padding-right: 24px; }
+  .ctw-offer-card { flex-basis: calc(86vw / var(--zoom, 1)); padding-right: 24px; }
   .ctw-offer-label { font-size: 11px; }
   .ctw-offer-name { font-size: 22px; }
   .ctw-offer-big { font-size: 44px; }
@@ -478,4 +787,99 @@ a:focus-visible .ctw-best-jar {
   .ctw-shortlist-banner { min-height: 400px; }
   .ctw-shortlist-product { padding: 40px 16px 52px; }
 
+}
+
+/* Furkind video row — hairlines above/below, blue paw play button + title */
+.ctw-furkind-play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto 40px;
+  padding: 24px 28px;
+  background: none;
+  border: none;
+  border-top: 1px solid rgba(15, 61, 46, 0.18);
+  border-bottom: 1px solid rgba(15, 61, 46, 0.18);
+  cursor: pointer;
+  color: #0F3D2E;
+}
+.ctw-furkind-play__paw {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  fill: #1E8BC9;
+  transition: transform 0.2s ease;
+}
+.ctw-furkind-play:hover .ctw-furkind-play__paw { transform: scale(1.08); }
+.ctw-furkind-play__label {
+  font-family: Marcellus, sans-serif;
+  font-size: clamp(18px, calc(2vw / var(--zoom, 1)), 26px);
+  text-align: left;
+  line-height: 1.3;
+}
+@media (max-width: 600px) {
+  .ctw-furkind-play { gap: 16px; padding: 18px 8px; }
+  .ctw-furkind-play__paw { width: 48px; height: 48px; }
+}
+
+/* Hero: Shop Now + Play Video side by side */
+.ctw-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch; /* both buttons get the same height, tops and bottoms lined up */
+  gap: 16px 28px;
+  margin-bottom: 40px;
+  align-self: flex-start;
+}
+.ctw-hero-actions .ctw-hero-cta { margin-bottom: 0; }
+.ctw-hero-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 15px 30px; /* same size and colour as Shop Now */
+  background: #2D2E2F;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+  font-family: Lufga, sans-serif;
+  font-size: 16px;
+  line-height: inherit; /* same text line height as Shop Now */
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: background 0.2s ease;
+}
+.ctw-hero-play:hover { background: #1C1C1A; }
+.ctw-hero-play__icon { display: flex; align-items: center; }
+.ctw-hero-play:focus-visible { outline: 2px solid #2D2E2F; outline-offset: 4px; }
+
+/* "Play Video" written under the Furkind paw */
+/* real Lufga Bold, under its own name so it is used ONLY by this caption
+   (registering it as "Lufga" made other bold Lufga text on the page heavier) */
+@font-face {
+  font-family: "Lufga Bold";
+  src: url("../../assets/fonts/lufga-cufonfonts/LufgaBold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+.ctw-furkind-play__icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ctw-furkind-play__caption {
+  font-family: "Lufga Bold", Lufga, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1E8BC9; /* same blue as the paw */
+  white-space: nowrap;
 }

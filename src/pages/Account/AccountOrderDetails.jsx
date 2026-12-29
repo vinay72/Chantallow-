@@ -1,10 +1,13 @@
 import React, { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import AccountLayout, { EmptyState, StatusBadge } from "./AccountLayout";
 import { useShop } from "../../context/ShopContext";
+import { api } from "../../api/client";
+import { fromServerProduct, isServerProductId } from "../../data/products";
 import {
   ORDER_STATUS,
   PAYMENT_LABELS,
+  PAYMENT_STATUS,
   cancelOrder,
   downloadOrderFile,
   formatAddress,
@@ -14,7 +17,6 @@ import {
   lineProduct,
   orderSubtotal,
   orderTotal,
-  requestConfirmation,
   useAccount,
 } from "../../data/account";
 
@@ -34,7 +36,9 @@ const CANCELLABLE = ["in-progress", "delayed"];
 export default function AccountOrderDetails() {
   const { orderId } = useParams();
   const { orders, ordersStatus } = useAccount();
-  const { showToast } = useShop();
+  const { showToast, addToCart } = useShop();
+  const navigate = useNavigate();
+  const [reordering, setReordering] = useState(false);
   const [tab, setTab] = useState("history");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [canceling, setCanceling] = useState(false);
@@ -82,9 +86,39 @@ export default function AccountOrderDetails() {
       .catch(() => showToast && showToast("Couldn't create the file. Please try again."));
   };
 
-  const onConfirm = () => {
-    requestConfirmation(order.id);
-    showToast && showToast(`Confirmation sent to ${order.email}`);
+  // Puts every item of this order back in the cart (same sizes and quantities) and opens the cart.
+  const onReorder = async () => {
+    setReordering(true);
+    // Products added in Admin need their full details in the cart: use their current
+    // info (and price) from the shop, or what was saved on the order if that fails.
+    let current = {};
+    if (order.items.some((l) => isServerProductId(l.productId))) {
+      try {
+        const res = await api("/products");
+        current = Object.fromEntries(res.products.map((row) => {
+          const p = fromServerProduct(row);
+          return [p.id, p];
+        }));
+      } catch {
+        /* fall back to the order's own copy below */
+      }
+    }
+    order.items.forEach((l) => {
+      const product = isServerProductId(l.productId)
+        ? current[l.productId] || {
+            id: l.productId,
+            name: l.name,
+            displayName: l.name,
+            price: Number(l.price) || 0,
+            cardImage: l.img,
+            gallery: [l.img].filter(Boolean),
+          }
+        : null;
+      addToCart(l.productId, l.qty, l.size, product);
+    });
+    setReordering(false);
+    showToast && showToast(`Items from order #${order.id} added to your cart`);
+    navigate("/cart");
   };
 
   const onCancel = async () => {
@@ -108,7 +142,8 @@ export default function AccountOrderDetails() {
         <div className="ua-order__head">
           <div className="ua-thumb">{first.img && <img src={first.img} alt={first.name} />}</div>
           <div>
-            <StatusBadge status={order.status} statuses={ORDER_STATUS} />
+            <StatusBadge status={order.status} statuses={ORDER_STATUS} />{" "}
+            <StatusBadge status={order.paymentStatus} statuses={PAYMENT_STATUS} />
             <h4>Order #{order.id}</h4>
           </div>
         </div>
@@ -141,8 +176,8 @@ export default function AccountOrderDetails() {
           <button type="button" className="ua-btn ua-btn--primary" onClick={onExport}>
             Export Details
           </button>
-          <button type="button" className="ua-btn ua-btn--outline" onClick={onConfirm} disabled={order.status === "canceled"}>
-            {order.confirmationRequestedAt ? "Resend Confirmation" : "Request Confirmation"}
+          <button type="button" className="ua-btn ua-btn--outline" onClick={onReorder} disabled={reordering}>
+            {reordering ? "Adding To Cart…" : "Reorder"}
           </button>
           {canCancel && (
             <button type="button" className="ua-btn ua-btn--danger" onClick={() => setConfirmCancel(true)}>
@@ -312,6 +347,19 @@ export default function AccountOrderDetails() {
                 <li>
                   Payment Methods : <strong>{PAYMENT_LABELS[order.payment] || order.payment}</strong>
                 </li>
+                <li>
+                  Payment Status : <strong>{PAYMENT_STATUS[order.paymentStatus]?.label}</strong>
+                </li>
+                {order.paidAt && (
+                  <li>
+                    Paid On : <strong>{formatStamp(order.paidAt).replace(" ", ", ")}</strong>
+                  </li>
+                )}
+                {order.paymentIntentId && (
+                  <li>
+                    Transaction ID : <strong>{order.paymentIntentId}</strong>
+                  </li>
+                )}
                 <li>
                   Receiver : <strong>{`${order.address.firstName || ""} ${order.address.lastName || ""}`.trim() || "—"}</strong>
                 </li>

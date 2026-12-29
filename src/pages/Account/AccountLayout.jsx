@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import "./Account.css";
-import accountBanner from "../../assets/background/bg1.jpg";
+import accountBanner from "../../assets/background/bg1.avif";
 import SiteFooter from "../../components/SiteFooter";
 import { useAuth } from "../../context/AuthContext";
 import { loadAccountOrders, setAccountUser, useAccount } from "../../data/account";

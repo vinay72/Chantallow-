@@ -27,7 +27,8 @@ const PRODUCT_W = 112 - (M + 3) - 4;
 
 /**
  * order: the account-page order shape (id, placedAt, status, items, payment,
- * address, email, phone, discount, shippingCost).
+ * paymentStatus, paymentIntentId, paidAt, address, email, phone, discount,
+ * shippingCost).
  * f: the formatting helpers from data/account.js, passed in to keep this
  * module free of app imports.
  */
@@ -62,9 +63,9 @@ export function buildInvoicePdf(order, kind, f) {
     doc.setTextColor(...MUTED);
     doc.text(text.toUpperCase(), x, yy);
   };
-  const body = (lines, x, yy, opts) => {
+  const body = (lines, x, yy, opts, size = 10) => {
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
+    doc.setFontSize(size);
     doc.setTextColor(...INK);
     doc.text(lines, x, yy, opts);
   };
@@ -80,11 +81,15 @@ export function buildInvoicePdf(order, kind, f) {
     ["Order Date", f.formatStartTime(order.placedAt)],
     ["Status", f.statusLabel(order.status)],
     ["Payment", f.paymentLabel(order.payment)],
+    ["Payment Status", f.paymentStatusLabel(order.paymentStatus)],
   ];
-  info.forEach(([k, v], i) => {
+  if (order.paidAt) info.push(["Paid On", f.formatStartTime(order.paidAt)]);
+  // Stripe ids are long: a smaller size keeps this one clear of its label.
+  if (order.paymentIntentId) info.push(["Transaction ID", order.paymentIntentId, 8.5]);
+  info.forEach(([k, v, size], i) => {
     const yy = y + i * 7;
     label(k, infoX, yy);
-    body(String(v), RIGHT, yy, { align: "right" });
+    body(String(v), RIGHT, yy, { align: "right" }, size);
   });
 
   y = Math.max(y + 6 + billed.length * 5, y + info.length * 7) + 10;

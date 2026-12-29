@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AccountLayout, { EmptyState, Pagination, StatusBadge } from "./AccountLayout";
-import { ORDER_STATUS, formatLongDate, formatMoney, loadAccountOrders, orderTotal, useAccount } from "../../data/account";
+import { ORDER_STATUS, PAYMENT_STATUS, formatLongDate, formatMoney, loadAccountOrders, orderTotal, useAccount } from "../../data/account";
 
 /**
  * My Account → Orders
@@ -80,6 +80,7 @@ export default function AccountOrders() {
                     <th>Order #</th>
                     <th>Date Purchased</th>
                     <th>Status</th>
+                    <th>Payment</th>
                     <th>Total</th>
                     <th className="ua-right">Action</th>
                   </tr>
@@ -95,6 +96,9 @@ export default function AccountOrders() {
                       <td>{formatLongDate(o.placedAt)}</td>
                       <td>
                         <StatusBadge status={o.status} statuses={ORDER_STATUS} />
+                      </td>
+                      <td>
+                        <StatusBadge status={o.paymentStatus} statuses={PAYMENT_STATUS} />
                       </td>
                       <td>{formatMoney(orderTotal(o))}</td>
                       <td className="ua-right">

@@ -10,25 +10,67 @@
 //   directionsNote-> bold line under the directions (e.g. "Use within 12 months of opening.")
 
 import { mediaUrl } from "../api/client";
-import amberGlowCard from "../assets/product/new/1.jpg";
-import amethystReliefCard from "../assets/product/new/2.jpg";
-import jasperReviveCard from "../assets/product/new/3.jpg";
-import malachiteFusionCard from "../assets/product/new/4.jpg";
-import obsidianInfusionCard from "../assets/product/new/5.jpg";
-import olivineReliefCard from "../assets/product/new/6.jpg";
-import bareWhippedTallowCard from "../assets/product/new/7.jpg";
-import talumaHairCareCard from "../assets/product/new/8.jpg";
+import amethystJasperCombo from "../assets/combos/amethyst-relief-jasper-revive.avif";
+import amberBareCombo from "../assets/combos/amber-glow-bare-whipped-tallow.avif";
+import bareOlivineCombo from "../assets/combos/bare-whipped-tallow-olivine-relief.avif";
+// Latest 4 oz jar photos (cut out on white). They replace the product's uploaded
+// main photo everywhere it is used: cards, quick view, cart, wishlist, checkout.
+import latestAmberGlow from "../assets/shop/4oz/amber-glow.avif";
+import latestAmethystRelief from "../assets/shop/4oz/amethyst-relief.avif";
+import latestBareWhippedTallow from "../assets/shop/4oz/bare-whipped-tallow.avif";
+import latestJasperRevive from "../assets/shop/4oz/jasper-revive.avif";
+import latestMalachiteFusion from "../assets/shop/4oz/malachite-fusion.avif";
+import latestObsidianInfusion from "../assets/shop/4oz/obsidian-infusion.avif";
+import latestOlivineRelief from "../assets/shop/4oz/olivine-relief.avif";
+import latestTalumaHairCare from "../assets/shop/4oz/taluma-hair-care.avif";
+// Latest 2 oz jar photos: replace the uploaded 2 oz photo (size switch on cards, detail page)
+import latest2ozAmberGlow from "../assets/shop/2oz/amber-glow.avif";
+import latest2ozAmethystRelief from "../assets/shop/2oz/amethyst-relief.avif";
+import latest2ozBareWhippedTallow from "../assets/shop/2oz/bare-whipped-tallow.avif";
+import latest2ozJasperRevive from "../assets/shop/2oz/jasper-revive.avif";
+import latest2ozMalachiteFusion from "../assets/shop/2oz/malachite-fusion.avif";
+import latest2ozObsidianInfusion from "../assets/shop/2oz/obsidian-infusion.avif";
+import latest2ozOlivineRelief from "../assets/shop/2oz/olivine-relief.avif";
+import latest2ozTalumaHairCare from "../assets/shop/2oz/taluma-hair-care.avif";
+const LATEST_2OZ_IMAGES = {
+    "amber glow": latest2ozAmberGlow,
+    "amethyst relief": latest2ozAmethystRelief,
+    "bare whipped tallow": latest2ozBareWhippedTallow,
+    "jasper revive": latest2ozJasperRevive,
+    "malachite fusion": latest2ozMalachiteFusion,
+    "obsidian infusion": latest2ozObsidianInfusion,
+    "olivine relief": latest2ozOlivineRelief,
+    "taluma hair care": latest2ozTalumaHairCare,
+};
+const LATEST_JAR_IMAGES = {
+    "amber glow": latestAmberGlow,
+    "amethyst relief": latestAmethystRelief,
+    "bare whipped tallow": latestBareWhippedTallow,
+    "jasper revive": latestJasperRevive,
+    "malachite fusion": latestMalachiteFusion,
+    "obsidian infusion": latestObsidianInfusion,
+    "olivine relief": latestOlivineRelief,
+    "taluma hair care": latestTalumaHairCare,
+};
+import amberGlowCard from "../assets/product/new/1.avif";
+import amethystReliefCard from "../assets/product/new/2.avif";
+import jasperReviveCard from "../assets/product/new/3.avif";
+import malachiteFusionCard from "../assets/product/new/4.avif";
+import obsidianInfusionCard from "../assets/product/new/5.avif";
+import olivineReliefCard from "../assets/product/new/6.avif";
+import bareWhippedTallowCard from "../assets/product/new/7.avif";
+import talumaHairCareCard from "../assets/product/new/8.avif";
 
-import amberGlowJar from "../assets/beauty/amber-glow.jpg";
-import amethystReliefJar from "../assets/productdetailimages/Amethyst Relief/front 4oz.png";
-import jasperReviveJar from "../assets/beauty/jasper-revive.jpg";
-import malachiteFusionJar from "../assets/beauty/malachite-fusion.jpg";
-import olivineReliefJar from "../assets/beauty/olivine-relief.jpg";
-import obsidianInfusionJar from "../assets/beauty/obsidian-infusion.jpg";
-import talumaHairCareJar from "../assets/beauty/taluma-hair-care.jpg";
-import bareWhippedTallowJar from "../assets/beauty/bare-whipped-tallow.jpg";
-import furkindFront2oz from "../assets/productdetailimages/Furkind/front 2oz.jpg";
-import furkindFront4oz from "../assets/productdetailimages/Furkind/front 4oz.png";
+import amberGlowJar from "../assets/beauty/amber-glow.avif";
+import amethystReliefJar from "../assets/productdetailimages/Amethyst Relief/front 4oz.avif";
+import jasperReviveJar from "../assets/beauty/jasper-revive.avif";
+import malachiteFusionJar from "../assets/beauty/malachite-fusion.avif";
+import olivineReliefJar from "../assets/beauty/olivine-relief.avif";
+import obsidianInfusionJar from "../assets/beauty/obsidian-infusion.avif";
+import talumaHairCareJar from "../assets/beauty/taluma-hair-care.avif";
+import bareWhippedTallowJar from "../assets/beauty/bare-whipped-tallow.avif";
+import furkindFront2oz from "../assets/productdetailimages/Furkind/front 2oz.avif";
+import furkindFront4oz from "../assets/productdetailimages/Furkind/front 4oz.avif";
 
 const skinDescription = (infusion) =>
     `A rich, nourishing tallow crème made with grass-fed, grass-finished beef tallow${
@@ -213,8 +255,16 @@ export const comboItemsLabel = (items = []) =>
 
 // API combo row -> the same shape as an entry in PRODUCTS, plus the combo's
 // card fields (tag, accent, items).
+// Latest combo photos, matched by combo name (lowercase). These replace the photo
+// uploaded in Admin → Home → Combo Products on the card, the combo page and the cart.
+const LOCAL_COMBO_IMAGES = {
+    "amethyst relief (4oz) + jasper revive (2oz)": amethystJasperCombo,
+    "amber glow (4oz) + bare whipped tallow (2oz)": amberBareCombo,
+    "bare whipped tallow (4oz) + olivine relief (2oz)": bareOlivineCombo,
+};
+
 export function fromServerCombo(row) {
-    const img = mediaUrl(row.image || "");
+    const img = LOCAL_COMBO_IMAGES[String(row.name || "").trim().toLowerCase()] || mediaUrl(row.image || "");
     return {
         id: `combo-${row.id}`,
         comboId: row.id,
@@ -237,14 +287,16 @@ export function fromServerCombo(row) {
 // API product row -> the same shape as an entry in PRODUCTS (what the cart,
 // header drawer and checkout read), so it can be added to the cart.
 export function fromServerProduct(row) {
-    const img = mediaUrl(row.main_image || row.images?.find((m) => m.type === "image")?.url || "");
-    const photos = (row.images || []).filter((m) => m.type !== "video").map((m) => mediaUrl(m.url));
+    const uploaded = mediaUrl(row.main_image || row.images?.find((m) => m.type === "image")?.url || "");
+    const img = LATEST_JAR_IMAGES[String(row.name || "").trim().toLowerCase()] || uploaded;
+    // the old uploaded main photo is left out of the gallery once a latest photo replaces it
+    const photos = (row.images || []).filter((m) => m.type !== "video").map((m) => mediaUrl(m.url)).filter((u) => u !== uploaded || img === uploaded);
     const gallery = [...new Set([img, ...photos].filter(Boolean))];
-    const img2oz = row.main_image_2oz ? mediaUrl(row.main_image_2oz) : "";
+    const img2oz = LATEST_2OZ_IMAGES[String(row.name || "").trim().toLowerCase()] || (row.main_image_2oz ? mediaUrl(row.main_image_2oz) : "");
     const price = Number(row.price);
     const compare = row.compare_at_price == null ? null : Number(row.compare_at_price);
     const was = compare && compare > price ? compare : null;
-    return {
+    return priceForSize({
         id: `srv-${row.id}`,
         dbId: row.id,
         name: row.name,
@@ -261,15 +313,53 @@ export function fromServerProduct(row) {
         inStock: row.stock_status !== "out_of_stock",
         cardImage: img || gallery[0] || "",
         cardImage2oz: img2oz,
+        // optional video for the top of the product page (Admin → Products → Banner video)
+        bannerVideo: row.banner_video ? mediaUrl(row.banner_video) : "",
         gallery,
         attributes: [row.category && `Category: ${row.category}`].filter(Boolean),
         slug: null,
         path: `/product/${row.id}`,
-    };
+    }, row.size || "4oz");
 }
 
 // "4 oz" / "2oz" -> the cart's size key
 export const sizeKey = (size) => String(size || "").toLowerCase().replace(/\s+/g, "") || "4oz";
+
+/* ---------------- Prices per jar size ----------------
+   price = what the shopper pays, oldPrice = the struck-through price.
+   Every jar uses DEFAULT_SIZE_PRICES unless its name is listed in SIZE_PRICES. */
+const DEFAULT_SIZE_PRICES = {
+    "2oz": { price: 39, oldPrice: 45 },
+    "4oz": { price: 59, oldPrice: 65 },
+};
+const SIZE_PRICES = {
+    "bare whipped tallow": {
+        "2oz": { price: 37, oldPrice: 45 },
+        "4oz": { price: 56, oldPrice: 65 },
+    },
+    "furkind pet tallow": {
+        "2oz": { price: 29, oldPrice: 45 },
+        "4oz": { price: 49, oldPrice: 65 },
+    },
+};
+SIZE_PRICES["furkind pet care"] = SIZE_PRICES["furkind pet tallow"]; // its shop-list card name
+
+/** The product's price for a jar size ("2oz" / "4 oz"). Combos keep their own price. */
+export function priceForSize(product, size) {
+    if (!product || product.items || product.isCombo) return product;
+    const key = sizeKey(size || product.size);
+    const table = SIZE_PRICES[String(product.name || "").trim().toLowerCase()] || DEFAULT_SIZE_PRICES;
+    const p = table[key];
+    if (!p) return product;
+    return { ...product, price: p.price, oldPrice: p.oldPrice, compareAtPrice: p.oldPrice };
+}
+
+// Combo price (big jar + small jar). The built-in "A (4oz) + B (2oz)" entries above
+// are the combo cards' fallback, so they use it; the rest show their 4 oz price.
+export const COMBO_PRICE = { price: 79, oldPrice: 100 };
+PRODUCTS.forEach((p) =>
+    Object.assign(p, String(p.displayName || "").includes(" + ") ? { ...COMBO_PRICE, isCombo: true } : priceForSize(p, "4oz"))
+);
 
 /* =====================================================================
    PRODUCT DETAIL PAGE PHOTOS  (front · ingredients · description · 360°)
@@ -383,8 +473,6 @@ const MEDIA_BY_SLUG = (() => {
  *              folder's "front 2oz" photo; 4 oz uses "front 4oz" / "front")
  *   2. Ingredients label
  *   3. Description label
- *   4. 360°   — the front photo turning round to show the back label
- *              (or your own 360 video / frames if a folder has one)
  * Combo (two-jar) photos are never used here.
  */
 export function getProductViews(product, size = "4oz") {
@@ -393,17 +481,6 @@ export function getProductViews(product, size = "4oz") {
     const views = [{ role: "front", label: "Front", type: "image", src: front }];
     if (media.ingredients) views.push({ role: "ingredients", label: "Ingredients", type: "image", src: media.ingredients });
     if (media.description) views.push({ role: "description", label: "Description", type: "image", src: media.description });
-    if (media.spin) {
-        views.push({ role: "spin", label: "360°", ...media.spin });
-    } else {
-        views.push({
-            role: "spin",
-            label: "360°",
-            type: "turntable",
-            front,
-            back: media.ingredients || media.description || front,
-        });
-    }
     return views;
 }
 

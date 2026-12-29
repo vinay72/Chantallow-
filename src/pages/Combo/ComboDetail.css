@@ -8,7 +8,7 @@
   --cb-line: #e2e9da;
   --cb-muted: #8a8a80;
 
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom, 1));
   font-family: "DM Sans", sans-serif;
   color: var(--cb-ink);
   background: #fff;
@@ -28,7 +28,7 @@
 .cb-banner h1 {
   margin: 0 0 10px;
   font-family: "Marcellus", serif;
-  font-size: clamp(30px, 5vw, 48px);
+  font-size: clamp(30px, calc(5vw / var(--zoom, 1)), 48px);
   font-weight: 400;
   color: var(--cb-ink);
 }
@@ -118,11 +118,22 @@
 .cb-name {
   margin: 0 0 12px;
   font-family: "Marcellus", serif;
-  font-size: clamp(26px, 3vw, 34px);
+  font-size: clamp(26px, calc(3vw / var(--zoom, 1)), 34px);
   font-weight: 400;
   line-height: 1.25;
   text-transform: uppercase;
   color: var(--cb-plum);
+}
+
+/* the size inside the title, e.g. "(4oz)": same size as the title, lowercase "oz" */
+.cb-name .cb-oz {
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+/* details column reads from the left (the site centres text by default) */
+.cb-info {
+  text-align: left;
 }
 
 .cb-price {

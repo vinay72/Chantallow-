@@ -25,6 +25,12 @@ export function AuthProvider({ children }) {
         };
     }, []);
 
+    // Load the signed-in user's saved profile/addresses (data/account.js) on every
+    // page, not only once they open My Account — checkout prefills from them.
+    useEffect(() => {
+        if (user) setAccountUser(user);
+    }, [user]);
+
     useEffect(() => {
         const onUnauthorized = () => {
             setUser(null);
@@ -42,9 +48,28 @@ export function AuthProvider({ children }) {
         return data.user;
     }, []);
 
-    const register = useCallback(async (name, email, password) => {
-        const data = await api("/auth/register", { method: "POST", body: { name, email, password } });
+    // "Log In With Google": trade a Google access token for our own session
+    const loginWithGoogle = useCallback(async (accessToken, remember = true) => {
+        const data = await api("/auth/google", { method: "POST", body: { access_token: accessToken } });
+        setToken(data.token, remember);
+        setUser(data.user);
+        return data.user;
+    }, []);
+
+    // register({ firstName, lastName, username, email, password })
+    const register = useCallback(async ({ firstName, lastName = "", username = "", email, password }) => {
+        const data = await api("/auth/register", {
+            method: "POST",
+            body: { first_name: firstName, last_name: lastName, username, email, password },
+        });
         setToken(data.token, true);
+        setUser(data.user);
+        return data.user;
+    }, []);
+
+    // Saves the signed-in user's first / last name on the server (My Account → Profile)
+    const updateName = useCallback(async (firstName, lastName = "") => {
+        const data = await api("/auth/me", { method: "PATCH", body: { first_name: firstName, last_name: lastName } });
         setUser(data.user);
         return data.user;
     }, []);
@@ -69,8 +94,8 @@ export function AuthProvider({ children }) {
     }, []);
 
     const value = useMemo(
-        () => ({ user, loading, isAdmin: user?.role === "admin", login, register, logout, forgotPassword, resetPassword }),
-        [user, loading, login, register, logout, forgotPassword, resetPassword]
+        () => ({ user, loading, isAdmin: user?.role === "admin", login, loginWithGoogle, register, updateName, logout, forgotPassword, resetPassword }),
+        [user, loading, login, loginWithGoogle, register, updateName, logout, forgotPassword, resetPassword]
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

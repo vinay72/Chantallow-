@@ -18,6 +18,7 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS ingredients TEXT;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS directions TEXT;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS main_image TEXT; -- cover image url
 ALTER TABLE products ADD COLUMN IF NOT EXISTS main_image_2oz TEXT; -- optional 2 oz jar photo
+ALTER TABLE products ADD COLUMN IF NOT EXISTS banner_video TEXT; -- optional video at the top of the product page
 
 CREATE INDEX IF NOT EXISTS idx_products_category ON products (category);
 CREATE INDEX IF NOT EXISTS idx_products_price ON products (price);
@@ -35,6 +36,18 @@ CREATE TABLE IF NOT EXISTS users (
 
 -- Emails are compared case-insensitively.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users (lower(email));
+
+-- First / last name from the sign-up form and My Account → Profile. `name` stays the
+-- full display name ("First Last") used everywhere else; username is optional.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT;
+
+-- "Log In With Google": the Google account id (the `sub` claim) linked to this user.
+-- Accounts created through Google get a random password hash nobody knows; they
+-- can set a real password any time with "Forgot Password".
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id ON users (google_id) WHERE google_id IS NOT NULL;
 
 -- Orders placed on the website. The id is the order number the shopper sees
 -- (e.g. "57R04V93X36"); user_id is null for guest checkouts.
@@ -84,6 +97,14 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS history JSONB NOT NULL DEFAULT '[]';
 -- {courier, trackingNumber, warehouse, eta: 'YYYY-MM-DD', trackingUrl}
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipment JSONB;
 ALTER TABLE order_returns ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
+-- Payment record. Only set to 'paid' after Stripe confirms the payment; one
+-- Stripe payment can only ever pay for one order.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'unpaid'
+  CHECK (payment_status IN ('unpaid', 'paid'));
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_intent_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_payment_intent ON orders (payment_intent_id);
 
 -- Small site-wide settings the admin edits (e.g. which products the home page
 -- shows as new launches). key -> JSON value.

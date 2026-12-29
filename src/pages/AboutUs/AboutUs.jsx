@@ -1,4 +1,11 @@
 import * as Icons from "lucide-react";
+import SiteFooter from "../../components/SiteFooter";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import VideoModal from "../../components/VideoModal";
+import aboutUsVideo from "../../assets/About us video (1).mp4";
+import { USEFUL_LINKS } from "../../data/footerLinks";
+import footerLogo from "../../assets/logo-footer.avif"; // logo without the empty space on its left
 import {
   MapPin,
   Mail,
@@ -8,22 +15,22 @@ import {
   Leaf,
 } from "lucide-react";
 import "./AboutUs.css";
-import logoImg from "../../assets/logo.png";
-import womenImg from "../../assets/women.jpg";
-import founderLogo from "../../assets/logo2.jpg";
-import footerImg from "../../assets/footer/footer.png";
+import logoImg from "../../assets/logo.avif";
+import womenImg from "../../assets/women.avif";
+import founderLogo from "../../assets/logo2.avif";
+import footerImg from "../../assets/footer/footer.avif";
 import { useCachedApi } from "../../api/useCachedApi";
 import { mediaUrl } from "../../api/client";
 
-import pic3 from "../../assets/pic3.jpg";
-import pic4 from "../../assets/pic4.jpg";
-import pic5 from "../../assets/pic5.jpg";
+import pic3 from "../../assets/about/beauty-glow-banner.avif"; // "Let you real beauty glow" banner with the latest jars
+import pic4 from "../../assets/about/natures-best-banner.avif"; // "Your Skin Deserves Nature's Best" banner
+import pic5 from "../../assets/about/amethyst-relief-square.avif"; // Amethyst Relief jar with lavender
 
 // Footer "Recent Posts" thumbnails — must be imported (not written as text paths)
 // so they still load after `npm run build` / in production.
-import recentPost1 from "../../assets/shop/product/small/1.png";
-import recentPost2 from "../../assets/shop/product/small/2.png";
-import recentPost3 from "../../assets/shop/product/small/3.png";
+import recentPost1 from "../../assets/shop/product/small/1.avif";
+import recentPost2 from "../../assets/shop/product/small/2.avif";
+import recentPost3 from "../../assets/shop/product/small/3.avif";
 import Header from "../../components/Header";
 
 const Instagram = Icons.Instagram || Icons.Camera;
@@ -37,8 +44,6 @@ const RECENT_POSTS = [
   { title: "Glowing Radiant Skin", date: "July 23, 2023", img: recentPost2 },
   { title: "Silky Soft Skin", date: "July 23, 2023", img: recentPost3 },
 ];
-
-const USEFUL_LINKS = ["Home", "About Us", "Returns", "Terms & Conditions", "Privacy Policy", "Contact Us"];
 
 // Shown until Admin → About Us has its own content saved (or while it's loading).
 const ABOUT_DEFAULT = {
@@ -59,9 +64,9 @@ const ABOUT_DEFAULT = {
     buttonLabel: "Get In Touch",
   },
   illuminate: {
-    heading: "Illuminate Beauty. Timeless Confidence.",
+    heading: "Chantallow — Nature's Nourishment. Your Skin's Harmony.",
     paragraph:
-      "At Chantallow, we believe in empowering your beauty journey through ancestral wisdom. Our curated collection of nutrient-dense, tallow-based products is designed to enhance your natural allure, fostering timeless confidence by nourishing your skin at a cellular level. Discover the glow within, effortlessly.",
+      "At Chantallow, we believe beautiful skin begins with nature. Inspired by ancestral wisdom, we create thoughtfully crafted, tallow-based skincare that nourishes, replenishes, and supports the skin's natural protective barrier. Our nutrient-rich formulas celebrate the simplicity of nature's ingredients, helping restore moisture, maintain skin softness, and enhance your natural radiance. Experience skincare rooted in tradition, powered by nature, and created to bring out the best in your skin.",
     items: [
       { name: "Malachite Fusion", desc: "Moringa & Butterfly Pea for deep botanical support." },
       { name: "Jasper Revive", desc: "Colombian Coffee infusion to refresh and hydrate." },
@@ -92,12 +97,15 @@ export default function AboutUs() {
   const { data } = useCachedApi("/about");
   const about = data?.about || ABOUT_DEFAULT;
   const { founder, cta, illuminate } = about;
+  const [videoOpen, setVideoOpen] = useState(false);
 
   return (
     <div className="ct-page">
 
       {/* ============ HEADER ============ */}
       <Header />
+
+      <VideoModal open={videoOpen} onClose={() => setVideoOpen(false)} src={aboutUsVideo} />
 
       {/* ============ HERO ============ */}
       <section className="ct-hero">
@@ -118,22 +126,100 @@ export default function AboutUs() {
             <h3 className="ct-title-marcellus">{founder.heading}</h3>
             <p className="ct-founder-text">{founder.paragraph1}</p>
             <p className="ct-founder-text">{founder.paragraph2}</p>
-            <div className="ct-founder-avatar">
-              <div className="ct-founder-avatar-badge">
-                <img
-                  src={founder.badge ? mediaUrl(founder.badge) : founderLogo}
-                  alt="Founder Badge"
+            {/* "Meet the founder" card with the "Few Words from CEO" video button
+                (from the CEOSection design; fonts: Marcellus + Questrial) */}
+            <div
+              className="ct-ceo-card"
+              style={{
+                marginTop: 26,
+                boxSizing: "border-box",
+                width: "fit-content", // card only as wide as its content
+                maxWidth: "100%",
+                border: "1px solid #E3EAE6",
+                borderRadius: 16,
+                padding: "12px 16px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "flex-start",
+                gap: 14,
+                background: "#FFFFFF",
+                boxShadow: "0 10px 30px rgba(18, 57, 44, 0.06)",
+                fontFamily: "'Questrial', system-ui, sans-serif",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div
                   style={{
-                    width: "48px",
-                    height: "48px",
-                    objectFit: "contain"
+                    flex: "none",
+                    width: 56,
+                    height: 56,
+                    borderRadius: "50%",
+                    border: "1px solid #D9E3DE",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    background: "#FFFFFF",
+                    overflow: "hidden",
                   }}
-                />
+                >
+                  <img
+                    src={founder.badge ? mediaUrl(founder.badge) : founderLogo}
+                    alt="Chantallow cow logo"
+                    style={{ width: 46, height: 46, display: "block", objectFit: "contain" }}
+                  />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                  <span style={{ fontSize: 10, letterSpacing: 1.4, textTransform: "uppercase", color: "#5E7A6E" }}>
+                    Meet the founder
+                  </span>
+                  <span style={{ fontFamily: "'Marcellus', Georgia, serif", fontSize: 21, lineHeight: 1.15, color: "#1F2A24" }}>
+                    {founder.name}
+                  </span>
+                  <span style={{ fontSize: 13, color: "#5F6A65" }}>CEO and Founder</span>
+                </div>
               </div>
-              <div>
-                <div className="ct-founder-name">{founder.name}</div>
-                <div className="ct-founder-role">{founder.role}</div>
-              </div>
+
+              <div className="ct-ceo-card__divider" aria-hidden="true" style={{ flex: "none", width: 1, height: 48, background: "#E3EAE6" }} />
+
+              <button
+                type="button"
+                onClick={() => setVideoOpen(true)}
+                style={{
+                  flex: "none",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: "6px 18px 6px 6px",
+                  borderRadius: 999,
+                  border: "1px solid #E3EAE6",
+                  background: "#F7F8F6",
+                  cursor: "pointer",
+                  textAlign: "left",
+                  font: "inherit",
+                }}
+              >
+                <span
+                  style={{
+                    flex: "none",
+                    width: 44,
+                    height: 44,
+                    borderRadius: "50%",
+                    background: "#12392C",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    boxShadow: "0 0 0 4px #E8EFEB",
+                  }}
+                >
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
+                    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="#FFFFFF" />
+                  </svg>
+                </span>
+                <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  <span style={{ fontFamily: "'Marcellus', Georgia, serif", fontSize: 17, color: "#1F2A24" }}>Few Words from CEO</span>
+                  <span style={{ fontSize: 12, color: "#5F6A65" }}>Watch the video</span>
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -153,7 +239,15 @@ export default function AboutUs() {
       <section className="ct-illuminate">
         <div className="ct-container ct-illuminate-grid">
           <div className="ct-illuminate-copy">
-            <h2 className="ct-title-marcellus">{illuminate.heading}</h2>
+            {/* two lines: split after the first sentence ("… Nourishment." / "Your Skin's Harmony.") */}
+            <h2 className="ct-title-marcellus ct-illuminate-title">
+              {String(illuminate.heading || "")
+                .split(/(?<=\.)\s+/)
+                .reduce((lines, part, i, all) => (i === 0 ? [part] : i === all.length - 1 ? [...lines, all.slice(1).join(" ")] : lines), [])
+                .map((line, i) => (
+                  <span key={i} className="ct-illuminate-line">{line}</span>
+                ))}
+            </h2>
             <p>{illuminate.paragraph}</p>
             <ul className="ct-illuminate-list">
               {illuminate.items.map((c) => (
@@ -172,7 +266,7 @@ export default function AboutUs() {
 
             <div className="ct-collage-row">
               <div className={illuminate.tagImage ? "ct-collage-small dark" : "ct-collage-small dark is-banner"}>
-                <img src={illuminate.tagImage ? mediaUrl(illuminate.tagImage) : pic4} alt="Skin Care" />
+                <img src={illuminate.tagImage ? mediaUrl(illuminate.tagImage) : pic4} alt="Your skin deserves nature's best. Chantallow nourishing skincare" />
                 <div className="tag">
                   <div className="eyebrow">{illuminate.tagEyebrow}</div>
                   <h5>{illuminate.tagHeading}</h5>
@@ -180,7 +274,7 @@ export default function AboutUs() {
               </div>
 
               <div className="ct-collage-small">
-                <img src={illuminate.smallImage ? mediaUrl(illuminate.smallImage) : pic5} alt="Product" />
+                <img src={illuminate.smallImage ? mediaUrl(illuminate.smallImage) : pic5} alt="Chantallow Amethyst Relief tallow jar with lavender" />
               </div>
             </div>
           </div>
@@ -188,78 +282,7 @@ export default function AboutUs() {
       </section>
 
       {/* ============ FOOTER ============ */}
-      <footer className="site-footer">
-        <div className="footer-top container">
-          <div>
-            <div className="footer-logo">
-              <img src={logoImg} alt="Chantallow" className="footer-logo-img" />
-            </div>
-            <p className="footer-contact">
-              <strong>Address :</strong> 000 Wall Street, UK, London
-            </p>
-            <p className="footer-contact">
-              <strong>E-mail :</strong> example@info.com
-            </p>
-            <p className="footer-contact">
-              <strong>Phone :</strong> (000) 000-0000
-            </p>
-            <h6 className="footer-subtitle">Subscribe To Our Newsletter</h6>
-            <form className="footer-newsletter" onSubmit={(event) => event.preventDefault()}>
-              <input type="email" placeholder="Your Email Address" aria-label="Email address" />
-              <button type="submit" aria-label="Subscribe">
-                <ArrowRight size={18} />
-              </button>
-            </form>
-          </div>
-
-          <div>
-            <h5 className="footer-title">Recent Posts</h5>
-            {RECENT_POSTS.map((post) => (
-              <div className="footer-post" key={post.title}>
-                <div className="footer-post-thumb">
-                  <img src={post.img} alt={post.title} />
-                </div>
-                <div className="footer-post-body">
-                  <div className="footer-post-title">{post.title}</div>
-                  <div className="footer-post-date">{post.date}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div>
-            <h5 className="footer-title">Useful Links</h5>
-            <div className="footer-links">
-              {USEFUL_LINKS.map((link) => (
-                <a key={link} href="#" className="ctw-underline-link">
-                  {link}
-                </a>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <h5 className="footer-title">Social Media</h5>
-            <div className="footer-links social">
-              {SOCIALS.map((s) => (
-                <a key={s.label} href="#" className="ctw-underline-link">
-                  <s.icon size={15} /> {s.label}
-                </a>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="footer-bottom container">
-          <p>
-            © 2026 <span className="footer-copyright-brand">Chantallow</span> Theme. All Rights Reserved.
-          </p>
-          <div className="footer-pay">
-            <span>We Accept:</span>
-            <img src={footerImg} alt="Accepted payment methods" />
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
 
       <button
         className="ct-scrolltop"

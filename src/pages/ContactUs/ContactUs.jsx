@@ -1,12 +1,16 @@
 import React, { useState } from "react";
+import SiteFooter from "../../components/SiteFooter";
+import { Link } from "react-router-dom";
+import { USEFUL_LINKS } from "../../data/footerLinks";
+import footerLogo from "../../assets/logo-footer.avif"; // logo without the empty space on its left
 import { ArrowRight } from "lucide-react";
 import "./ContactUs.css";
 
-import logo from "../../assets/logo.png";
-import recentPost1 from "../../assets/shop/product/small/1.png";
-import recentPost2 from "../../assets/shop/product/small/2.png";
-import recentPost3 from "../../assets/shop/product/small/3.png";
-import footerImg from "../../assets/footer/footer.png";
+import logo from "../../assets/logo.avif";
+import recentPost1 from "../../assets/shop/product/small/1.avif";
+import recentPost2 from "../../assets/shop/product/small/2.avif";
+import recentPost3 from "../../assets/shop/product/small/3.avif";
+import footerImg from "../../assets/footer/footer.avif";
 import Header from "../../components/Header";
 
 // 110 SE 6th Street, Suite 1700, Ft. Lauderdale, Florida 33301
@@ -17,16 +21,6 @@ const RECENT_POSTS = [
   { name: "Hydrated Supple Skin", time: "July 23, 2023", img: recentPost1 },
   { name: "Glowing Radiant Skin", time: "July 23, 2023", img: recentPost2 },
   { name: "Silky Soft Skin", time: "July 23, 2023", img: recentPost3 },
-];
-
-const USEFUL_LINKS = [
-  { label: "Home", href: "/" },
-  { label: "About Us", href: "/aboutus" },
-  { label: "Returns", href: "/" },
-  { label: "Terms & Conditions", href: "/terms-and-conditions" },
-  { label: "Privacy-Policy", href: "/privacy-policy" },
-  { label: "FAQ", href: "/faq" },
-  { label: "Contact Us", href: "/contactus" },
 ];
 
 const SOCIAL_LINKS = ["Instagram", "Facebook", "YouTube", "Linkedin", "X.Com"];
@@ -169,78 +163,7 @@ function Map() {
 
 function Footer() {
   return (
-    <footer className="site-footer">
-      <div className="footer-top">
-        <div>
-          <div className="footer-logo">
-            <img src={logo} alt="Chantallow" />
-          </div>
-          <p className="footer-contact">
-            <strong>Address :</strong> 110 SE 6th Street, Suite 1700, Ft. Lauderdale, Florida 33301
-          </p>
-          <p className="footer-contact">
-            <strong>E-mail :</strong> example@info.com
-          </p>
-          <p className="footer-contact">
-            <strong>Phone :</strong> (000) 000-0000
-          </p>
-          <h6 className="footer-subtitle">Subscribe To Our Newsletter</h6>
-          <form className="footer-newsletter" onSubmit={(event) => event.preventDefault()}>
-            <input type="email" placeholder="Your Email Address" aria-label="Email address" />
-            <button type="submit" aria-label="Subscribe">
-              <ArrowRight size={18} />
-            </button>
-          </form>
-        </div>
-
-        <div>
-          <h5 className="footer-title">Recent Posts</h5>
-          {RECENT_POSTS.map((post) => (
-            <div className="footer-post" key={post.name}>
-              <div className="footer-post-thumb">
-                <img src={post.img} alt={post.name} />
-              </div>
-              <div className="footer-post-body">
-                <div className="footer-post-title">{post.name}</div>
-                <div className="footer-post-date">{post.time}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div>
-          <h5 className="footer-title">Useful Links</h5>
-          <div className="footer-links">
-            {USEFUL_LINKS.map((link) => (
-              <a key={link.label} href={link.href} className="ctw-underline-link">
-                {link.label}
-              </a>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <h5 className="footer-title">Social Media</h5>
-          <div className="footer-links social">
-            {SOCIAL_LINKS.map((network) => (
-              <a key={network} href="#home" className="ctw-underline-link">
-                {network}
-              </a>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="footer-bottom">
-        <p>
-          © 2026 <span className="footer-copyright-brand">Chantallow</span> Theme. All Rights Reserved.
-        </p>
-        <div className="footer-pay">
-          <span>We Accept:</span>
-          <img src={footerImg} alt="Accepted payment methods" />
-        </div>
-      </div>
-    </footer>
+    <SiteFooter />
   );
 }
 
