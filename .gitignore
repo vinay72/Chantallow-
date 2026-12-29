@@ -24,9 +24,7 @@ dist-ssr
 *.sw?
 
 
-*.mp4
-*.mov
-*.webm
+
 
 # Backend secrets + uploaded media
 .env
